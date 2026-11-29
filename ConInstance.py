@@ -462,8 +462,12 @@ class ConInstance:
                     continue
                 # if href is a foreign link, then this is a link line
                 if "/" in href:
-                    conf.DisplayTitle=html.unescape(text)
-                    conf.SiteFilename=href
+                    conf.DisplayTitle=_UnescapeUntilStable(text)
+                    # Store the href fully HTML-unescaped so it round-trips: FormatLink re-escapes it (& -> &amp;)
+                    # on upload, so storing the raw "&amp;" form made each cycle re-escape it again (&amp;amp;...).
+                    # Do NOT percent-decode a foreign URL -- its %-encoding can be significant (unlike a local
+                    # filename, which the file-row branch below does unquote).
+                    conf.SiteFilename=_UnescapeUntilStable(href)
                     conf.IsLinkRow=True
                     self.ConInstanceRows.append(conf)
                     continue

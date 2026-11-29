@@ -43,7 +43,7 @@ class Con(GridDataRowClass):
         self._donePdfVersion: int=0
 
     def __hash__(self) -> int:
-        return hash(self._name)+hash(self._locale)+hash(self._dates)+hash(self._gohs)+hash(self._URL)+hash(self._specialText)+hash(self._notes)
+        return hash(self._name)+hash(self._link)+hash(self._locale)+hash(self._dates)+hash(self._gohs)+hash(self._URL)+hash(self._specialText)+hash(self._notes)
     def Signature(self) -> int:
         return self.__hash__()
 
