@@ -273,6 +273,13 @@ class ConSeriesFrame(GenConSeriesFrame):
 
         self.SetEscapeId(wx.ID_CANCEL)
 
+        # The series name and its Fancyclopedia URL are shown for reference but not edited here. The name
+        # determines the server directory, and retyping it would silently upload to a NEW directory rather
+        # than rename the series (renaming is done from the main list); the Fancy URL is derived from the name
+        # on upload, so a typed value would just be ignored. Make both read-only to avoid those traps.
+        self.tConSeries.SetEditable(False)
+        self.tFancyURL.SetEditable(False)
+
         self.MarkAsSaved()
         self.RefreshWindow()
         FTP().LoggingOff()

@@ -315,6 +315,10 @@ class ConInstanceDialogClass(GenConInstanceFrame):
                     ctrl.Hide()
             self.Layout()
 
+        # The Fancyclopedia URL is derived from the con name on upload, so the box is display-only; a typed
+        # value would be ignored. Make it read-only.
+        self.tConInstanceFancyURL.SetEditable(False)
+
         self.MarkAsSaved()
         # Log("ConInstanceDialogClass.__init__(): About to refresh window.")
         self.RefreshWindow()
