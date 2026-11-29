@@ -392,16 +392,22 @@ class ConInstance:
                 continue
             rows.append((tag, contents))
 
-        # Get the next and previous conventions from the buttons at the bottom
+        # Get the next and previous conventions from the buttons at the bottom. The button text was written
+        # html.escape()d, so unescape it here (fully, to repair any earlier double-escaping) -- otherwise a
+        # con name containing '&' or "'" drifts and its re-generated button URL (quote()d on upload) breaks.
+        # The "no neighbour" placeholder is written as a plain "first"/"last" (older pages used "(first)"/
+        # "(last)"); treat all those forms as empty so they are not mistaken for a real con name.
         pbutton, _=FindBracketedText2(body, "fanac-prevCon")
         if pbutton != "":
             pbutton,_=FindBracketedText2(pbutton, "button")
-            if pbutton != "" and pbutton != "(first)":
+            pbutton=_UnescapeUntilStable(pbutton).strip()
+            if pbutton not in ("", "first", "(first)"):
                 self.PrevConInstanceName=pbutton
         nbutton, _=FindBracketedText2(body, "fanac-nextCon")
         if nbutton != "":
             nbutton,_=FindBracketedText2(nbutton, "button")
-            if nbutton != "" and nbutton != "(last)":
+            nbutton=_UnescapeUntilStable(nbutton).strip()
+            if nbutton not in ("", "last", "(last)"):
                 self.NextConInstanceName=nbutton
 
         # Now decode the lines

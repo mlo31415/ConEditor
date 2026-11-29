@@ -1192,9 +1192,15 @@ class ConSeriesFrame(GenConSeriesFrame):
         self.RefreshWindow()
 
     # ------------------
-    def OnPopupUnlink(self, event):     
-        self.Datasource.Rows[self._grid.clickedRow].URL=""
+    def OnPopupUnlink(self, event):
+        irow=self._grid.clickedRow
+        self.Datasource.Rows[irow].URL=""
+        # The con is no longer in the running order, so stitch its two former neighbours together (irow is now
+        # skipped by GetPrevNext because its URL is empty).
+        prev, nxt=self.GetPrevNext(irow)
+        self.StitchConInstanceGap(prev, nxt)
         self.RefreshWindow()
+        self.UpdateNeedsSavingFlag()
 
     # ------------------
     def OnGridEditorShown(self, event):
@@ -1441,9 +1447,18 @@ class ConSeriesFrame(GenConSeriesFrame):
         ret=wx.MessageBox(intro+"from the list of conventions on this page, but will not delete "+
                           possessive+" or files from fanac.org. You must use FTP to do that.", 'Warning', wx.OK|wx.CANCEL|wx.ICON_WARNING)
         if ret == wx.OK:
+            # If a real (linked, non-cross-link) con is being removed, its former neighbours were pointing at
+            # it, so stitch them together afterwards. Capture them before the rows go (prev of the block, next
+            # of the block); nothing to stitch when only unlinked/cross-link rows are removed.
+            realDeleted=any(self.Datasource.Rows[i].URL.strip() != "" and not self.Datasource.Rows[i].IsCrossLink
+                            for i in range(top, bottom+1))
+            prevcon, _=self.GetPrevNext(top)
+            _, nextcon=self.GetPrevNext(bottom)
             self._grid.Grid.ClearSelection()
             self._grid.DeleteRows(top, bottom-top+1)
             self.RefreshWindow()
+            if realDeleted:
+                self.StitchConInstanceGap(prevcon, nextcon)
 
 
     #------------------
@@ -1483,19 +1498,37 @@ class ConSeriesFrame(GenConSeriesFrame):
             irow=thisrow
 
         # Using that, find the previous and next names
+        # A neighbour is a con instance that actually lives in THIS series: it must be linked (URL set) and
+        # must not be a cross-link (a cross-link's page lives in another series, so a prev/next button built
+        # for it here would point at a directory that does not exist).
         prev=nxt=""
         if irow > 0:
             for i in range(irow-1, -1, -1):
-                if self.Datasource[i].URL != "":  # If the previous con instance does not exist, the prev button will be nonfunctional
+                if self.Datasource[i].URL != "" and not self.Datasource[i].IsCrossLink:
                     prev=self.Datasource.Rows[i].Name
                     break
         if irow+1 < self.Datasource.NumRows:
             for i in range(irow+1, self.Datasource.NumRows):
-                if self.Datasource[i].URL != "":  # If the next con instance does not exist, the next button will be nonfunctional
+                if self.Datasource[i].URL != "" and not self.Datasource[i].IsCrossLink:
                     nxt=self.Datasource.Rows[i].Name
                     break
 
         return prev, nxt
+
+    # ------------------
+    # After a con is removed from the running order (unlinked, deleted, or moved/linked away), make its two
+    # former neighbours point at each other across the gap. prev/nxt are con names ("" when there is none).
+    def StitchConInstanceGap(self, prev: str, nxt: str, pm=None) -> None:
+        if not prev and not nxt:
+            return
+        if pm is None:
+            with ModalDialogManager(ProgressMessage2, "Regenerating adjacent con instance pages", parent=self) as pm:
+                self.StitchConInstanceGap(prev, nxt, pm=pm)
+            return
+        if prev:
+            self.DownloadThenUploadConInstancePage(self.Seriesname, prev, nextcon=nxt or "", pm=pm)
+        if nxt:
+            self.DownloadThenUploadConInstancePage(self.Seriesname, nxt, prevcon=prev or "", pm=pm)
 
 
 
@@ -1711,15 +1744,11 @@ class ConSeriesFrame(GenConSeriesFrame):
                 newConSeriesFrame.DownloadThenUploadConInstancePage(conseriesNew, newName, nPrev, nNext, pm=pm)
                 newConSeriesFrame.RegenerateAdjacentConInstancePages(irowNew, pm=pm)
 
-                # Old series: a simple move removes the row, so the two former neighbours become adjacent and
-                # must be re-stitched. A move-and-link leaves the row in place as a cross-link, so the old
-                # series' page order is unchanged and needs no nav update.
-                if not (IsMoveAndLink and connameNewOld != ""):
-                    pm.Update(f"Updating navigation in '{conseriesOld}'")
-                    if oldPrev:
-                        self.DownloadThenUploadConInstancePage(conseriesOld, oldPrev, nextcon=oldNext or "", pm=pm)
-                    if oldNext:
-                        self.DownloadThenUploadConInstancePage(conseriesOld, oldNext, prevcon=oldPrev or "", pm=pm)
+                # Old series: the moved con is gone from the running order either way -- a simple move removes
+                # the row, and a move-and-link leaves it as a cross-link (which is not a neighbour) -- so the
+                # two former neighbours become adjacent and must be re-stitched.
+                pm.Update(f"Updating navigation in '{conseriesOld}'")
+                self.StitchConInstanceGap(oldPrev, oldNext, pm=pm)
         finally:
             newConSeriesFrame.Destroy()
 
