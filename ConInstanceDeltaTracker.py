@@ -47,27 +47,30 @@ class ConInstanceDeltaTracker:
         self._deltas.append(Delta("add", con, ""))
 
     def Delete(self, con: ConInstanceRow) -> None:
+        # The row object persists for the life of the row, so match the pending change by identity -- matching
+        # by DisplayTitle could cancel the wrong row's add when two rows share a title.
         # If the item being deleted was just added, simply remove the add from the deltas list
         for i, item in enumerate(self._deltas):
-            if item.Verb == "add":
-                if item.Con.DisplayTitle == con.DisplayTitle:
-                    del self._deltas[i]
-                    return
+            if item.Verb == "add" and item.Con is con:
+                del self._deltas[i]
+                return
         # OK, the item is not queued to be added so it must already be on the website: add a delete action to the deltas list
         self._deltas.append(Delta("delete", con, ""))
 
     # Change the name of a file on the website site
     def Rename(self, con: ConInstanceRow, oldname: str) -> None:
-        # First check to see if this is a rename of a rename.  If it is, merge them by updating the existing rename.
-        for i, item in enumerate(self._deltas):
-            if item.Verb == "rename":
-                if item.Oldname == con.DisplayTitle:
-                    self._deltas[i]=Delta("rename", con, oldname)
+        # Match by row identity (the same row object is reused for every edit). The renamed quantity is the
+        # SiteFilename (server name), which lives on the row, so there is nothing to update on an existing delta.
+        for item in self._deltas:
+            if item.Con is con:
+                # A rename of a rename: the server file is still at the FIRST rename's Oldname, and the row
+                # already carries the latest name, so the existing rename delta is correct as it stands. (The
+                # old code rebuilt it with the intermediate name as Oldname, so the second rename then failed.)
+                if item.Verb == "rename":
                     return
-            # Now check to see if this is a rename of a newly-added file.  If so, we just modify the add Delta
-            elif item.Verb == "add":
-                if item.Con.DisplayTitle == con.DisplayTitle:
-                    item.Con=con
+                # A rename of a newly-added file: the add will upload the row under its current name, so no
+                # separate server rename is needed.
+                if item.Verb == "add":
                     return
 
         # If it doesn't match anything in the delta list, then it must be a rename of an existing file.
@@ -81,21 +84,20 @@ class ConInstanceDeltaTracker:
 
     # We want to replace one file with another
     def Replace(self, con: ConInstanceRow, oldname: str):
-        # Check to see if the replacement is in a row yet to be uploaded or a row which has been renamed.
-        for i, item in enumerate(self._deltas):
-            if item.Verb == "rename":
-                if item.Con.SourcePathname == con.SourcePathname:
-                    self._deltas[i]=Delta("rename", con, oldname)
+        # Match by row identity (the same row object is reused for every edit).
+        for item in self._deltas:
+            if item.Con is con:
+                # The row is not on the server yet (pending add) or already pending a replace: the row now
+                # carries the new local file, so the queued add/replace will upload it -- nothing more to do.
+                if item.Verb in ("add", "replace"):
                     return
-            # Now check to see if this is a rename of a newly-added file
-            elif item.Verb == "add":
-                if item.Con.SourcePathname == con.SourcePathname:
-                    # Just update the local pathname in the add entry
-                    self._deltas[i].Con.SourcePathname=con.SourcePathname
-                    return
+                # A replace over a pending rename: keep the rename (it moves the server file to the row's
+                # current name first) and ALSO queue the replace so the new bytes are uploaded. The old code
+                # overwrote the rename with another rename, so the new file was never uploaded.
+                if item.Verb == "rename":
+                    break
 
-        # If it doesn't match anything in the delta list, then it must be a new local file to replace an old one in an existing entry
-        # We need to delete the old file and then upload the new.
+        # A new local file to replace an old one in an existing entry: delete the old file and upload the new.
         self._deltas.append(Delta("replace", con, oldname))
 
 
