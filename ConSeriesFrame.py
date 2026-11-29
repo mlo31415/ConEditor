@@ -1382,11 +1382,6 @@ class ConSeriesFrame(GenConSeriesFrame):
             dlg.MarkAsSaved()
             dlg.RefreshWindow()
             dlg.ShowModal() # We don't care about the return value because you can't cancel out of this dialog; all you can do is change nothing
-            if self.Datasource.NumRows <= irow:
-                for i in range(irow-self.Datasource.NumRows+1):
-                    self.Datasource.Rows.append(Con())
-            self.Datasource.Rows[irow].Name=dlg.ConInstanceName.strip()
-            self.Datasource.Rows[irow].URL="index.html"
             nextcon=getattr(dlg, "_moveToConNext", "")
             # Roll-up happens ONLY when the user explicitly uploaded the con's page (Upload button, or "upload"
             # on the Close prompt) -- never from merely opening and closing to browse. If it was uploaded and
@@ -1395,13 +1390,24 @@ class ConSeriesFrame(GenConSeriesFrame):
             cipUploaded=dlg.Uploaded
             rollCip, rollPdf=dlg.RollupDoneVersions()
 
+            # Only touch the row's Name/URL when the con's page was actually uploaded this session. Merely
+            # opening the dialog to browse must not rename the row or point a page-less con (URL=="") at an
+            # index.html that was never created.
+            if cipUploaded:
+                if self.Datasource.NumRows <= irow:
+                    for i in range(irow-self.Datasource.NumRows+1):
+                        self.Datasource.Rows.append(Con())
+                self.Datasource.Rows[irow].Name=dlg.ConInstanceName.strip()
+                self.Datasource.Rows[irow].URL="index.html"
+
         # Log("ModalDialogManager(ConInstanceDialogClass() done")
 
-        row=self.Datasource.Rows[irow]
-        if cipUploaded and rollCip and rollPdf and (row.DoneCipVersion < rollCip or row.DonePdfVersion < rollPdf):
-            row.DoneCipVersion=rollCip
-            row.DonePdfVersion=rollPdf
-            self.UploadConSeries()
+        if cipUploaded and rollCip and rollPdf:
+            row=self.Datasource.Rows[irow]
+            if row.DoneCipVersion < rollCip or row.DonePdfVersion < rollPdf:
+                row.DoneCipVersion=rollCip
+                row.DonePdfVersion=rollPdf
+                self.UploadConSeries()
 
         # "Move to different con" closed this dialog asking us to open the target con for editing now.
         if nextcon:
