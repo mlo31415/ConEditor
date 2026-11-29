@@ -874,12 +874,18 @@ class ConInstanceDialogClass(GenConInstanceFrame):
     #   * the item's title       -- plain text
     #   * the con's date(s)      -- plain text, in parentheses; omitted if unknown
     #   * "fanac.org/conpubs"    -- linked to the conpubs root
+    # The con name to stamp into a PDF's header and metadata. A sub-page has no con name of its own (the
+    # name box is hidden and blank), so its PDFs are attributed to the con instance it descends from --
+    # otherwise the header/metadata con name would come out blank. For a con instance this is just its name.
+    def _ConNameForPdf(self) -> str:
+        return self.ConInstanceName.strip() or self._rootConName.strip()
+
     def _BuildPageHeader(self, item_title: str) -> tuple[str, list]:
         # Build the page's conpubs URL from its full server path so it is correct for a sub-page too
         # (for a con instance this is just /conpubs/{series}/{con}/).
         segs=[s for s in self._FTPbasedir.split("/") if s]+[self.Conname]
         instance_url="https://www.fanac.org/conpubs/"+"/".join(quote(s, safe='') for s in segs)+"/"
-        items=[instance_url, self.ConInstanceName, item_title]
+        items=[instance_url, self._ConNameForPdf(), item_title]
         if self.ConInstanceDates.strip():
             fmt="{}: {} ({})  --  from {}"
             items.append(self.ConInstanceDates.strip())
@@ -906,13 +912,14 @@ class ConInstanceDialogClass(GenConInstanceFrame):
     # For an issue in a "Newsletter" section whose own title doesn't already mention "newsletter",
     # add "Newsletter" as an extra metadata keyword (the title and the page header are left unchanged).
     def _BuildMetadata(self, CleanTitle: str, is_newsletter: bool=False) -> dict:
-        keywords=[self._seriesname, self.ConInstanceName, CleanTitle]
+        conname=self._ConNameForPdf()
+        keywords=[self._seriesname, conname, CleanTitle]
         if is_newsletter and "newsletter" not in CleanTitle.lower():
             keywords.append("Newsletter")
         keywords+=["fanac.org", "fan history", "science fiction convention"]
-        return dict(title=f'{self.ConInstanceName}: {CleanTitle}',
+        return dict(title=f'{conname}: {CleanTitle}',
                     author=self.Credits,
-                    subject=f'Science fiction convention; {self._seriesname}; {self.ConInstanceName}; fan history; fanac.org',
+                    subject=f'Science fiction convention; {self._seriesname}; {conname}; fan history; fanac.org',
                     keywords=", ".join(filter(None, keywords)))
 
 
@@ -1286,7 +1293,7 @@ class ConInstanceDialogClass(GenConInstanceFrame):
         if not rownums:
             return
 
-        serverdir=f"/{self._seriesname}/{self.Conname}"
+        serverdir=f"{self._FTPbasedir}/{self.Conname}"   # full server dir -- includes the parent path for a sub-page
         failures=[]
         nsuccess=0
         with ModalDialogManager(ProgressMessage2, f"Regenerating {len(rownums)} PDF header(s)", parent=self) as pm:
@@ -1705,11 +1712,12 @@ class ConInstanceDialogClass(GenConInstanceFrame):
 
     # ------------------
     def _BuildSubPageMetadata(self, sp_display: str, CleanTitle: str) -> dict:
-        keywords=[self._seriesname, self.ConInstanceName, sp_display, CleanTitle,
+        conname=self._ConNameForPdf()
+        keywords=[self._seriesname, conname, sp_display, CleanTitle,
                   "fanac.org", "fan history", "science fiction convention"]
         return dict(title=f'{sp_display}: {CleanTitle}',
                     author=self.Credits,
-                    subject=f'Science fiction convention; {self._seriesname}; {self.ConInstanceName}; {sp_display}; fan history; fanac.org',
+                    subject=f'Science fiction convention; {self._seriesname}; {conname}; {sp_display}; fan history; fanac.org',
                     keywords=", ".join(filter(None, keywords)))
 
     # ------------------
