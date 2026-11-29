@@ -47,21 +47,32 @@ class ConInstanceDeltaTracker:
         self._deltas.append(Delta("add", con, ""))
 
     def Delete(self, con: ConInstanceRow) -> None:
-        # The row object persists for the life of the row, so match the pending change by identity -- matching
-        # by DisplayTitle could cancel the wrong row's add when two rows share a title.
-        # If the item being deleted was just added, simply remove the add from the deltas list
-        for i, item in enumerate(self._deltas):
-            if item.Verb == "add" and item.Con is con:
-                del self._deltas[i]
-                return
-        # OK, the item is not queued to be added so it must already be on the website: add a delete action to the deltas list
-        self._deltas.append(Delta("delete", con, ""))
+        # The row object persists for the life of the row, so match pending changes by identity (matching by
+        # DisplayTitle could cancel the wrong row's add when two rows share a title). A delete supersedes every
+        # pending change for this row, so drop them all -- no point uploading (add/replace) or renaming a file we
+        # are about to delete. But if a rename was pending, the server file is still at its ORIGINAL name, so
+        # that (not the row's current, not-yet-applied name) is what the delete must target.
+        pendingAdd=False
+        renameOldname=""
+        for item in self._deltas:
+            if item.Con is con:
+                if item.Verb == "add":
+                    pendingAdd=True
+                elif item.Verb == "rename" and renameOldname == "":
+                    renameOldname=item.Oldname
+        self._deltas=[d for d in self._deltas if d.Con is not con]
+        # A row that was only ever a pending add is not on the website, so there is nothing to delete.
+        if pendingAdd:
+            return
+        # Otherwise it is (or will be) on the website: queue a delete. Oldname carries the original server name
+        # when a rename was pending, else "" (the executor then deletes the row's SiteFilename).
+        self._deltas.append(Delta("delete", con, renameOldname))
 
     # Change the name of a file on the website site
     def Rename(self, con: ConInstanceRow, oldname: str) -> None:
         # Match by row identity (the same row object is reused for every edit). The renamed quantity is the
         # SiteFilename (server name), which lives on the row, so there is nothing to update on an existing delta.
-        for item in self._deltas:
+        for i, item in enumerate(self._deltas):
             if item.Con is con:
                 # A rename of a rename: the server file is still at the FIRST rename's Oldname, and the row
                 # already carries the latest name, so the existing rename delta is correct as it stands. (The
@@ -71,6 +82,12 @@ class ConInstanceDeltaTracker:
                 # A rename of a newly-added file: the add will upload the row under its current name, so no
                 # separate server rename is needed.
                 if item.Verb == "add":
+                    return
+                # A rename over a pending replace: the replace deletes/uploads under the row's current name, so
+                # the server file must be moved to that name FIRST. Insert the rename AHEAD of the replace
+                # (appending it after would run the replace against a name the server does not have yet).
+                if item.Verb == "replace":
+                    self._deltas.insert(i, Delta("rename", con, oldname))
                     return
 
         # If it doesn't match anything in the delta list, then it must be a rename of an existing file.

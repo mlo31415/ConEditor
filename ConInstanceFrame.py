@@ -1019,16 +1019,19 @@ class ConInstanceDialogClass(GenConInstanceFrame):
                     # spuriously. Treat it like a text/link row: removing the row just drops the sub-page from
                     # this page's listing; its folder is left on the server (remove it by hand if really wanted).
                     if not delta.Con.IsTextRow and not delta.Con.IsLinkRow and not delta.Con.IsSubPageRow:
+                        # If a rename was pending for this row when it was deleted, the server file is still at
+                        # its original name (delta.Oldname); otherwise delete the row's current SiteFilename.
+                        target=delta.Oldname.strip() or delta.Con.SiteFilename.strip()
                         if pm is not None:
-                            pm.Update(f"Deleting {delta.Con.SiteFilename}")
-                        Log(f"delta-DELETE: {delta.Con.SiteFilename}")
-                        if len(delta.Con.SiteFilename.strip()) > 0:
-                            if not FTP().DeleteFile(delta.Con.SiteFilename):
-                                msg=f"Failed to delete '{delta.Con.SiteFilename}'"
+                            pm.Update(f"Deleting {target}")
+                        Log(f"delta-DELETE: {target}")
+                        if len(target) > 0:
+                            if not FTP().DeleteFile(target):
+                                msg=f"Failed to delete '{target}'"
                                 LogError(msg)
                                 failures.append(msg)
                                 if pm is not None:
-                                    pm.Update(f"FAILED: could not delete {delta.Con.SiteFilename}")
+                                    pm.Update(f"FAILED: could not delete {target}")
                             else:
                                 delta.Completed=True
                 elif delta.Verb == "replace":
