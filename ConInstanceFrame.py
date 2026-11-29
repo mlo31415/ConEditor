@@ -487,10 +487,13 @@ class ConInstanceDialogClass(GenConInstanceFrame):
     # "<year> <con>" prefix (the historical Add-Files behavior). Accepts a bare name or a full path.
     def _DisplayTitleFromFilename(self, filename: str, seriesname: str) -> str:
         _, dname=os.path.split(filename)
-        m=re.match(r"\s*[0-9]{0,4}\s*"+seriesname+r"\s*(\'?[0-9]+|[IVXL]+|)\s*(.+)$", dname, flags=re.IGNORECASE)
+        # Strip a leading "<year> <series> <num>" prefix. The con number is optional and must be a WHOLE
+        # whitespace-delimited token: otherwise [IVXL]+ (case-insensitive) eats the start of the following
+        # word -- e.g. the "Vi" of "Worldcon Video Program". The names are literal text, so re.escape() them.
+        m=re.match(r"\s*[0-9]{0,4}\s*"+re.escape(seriesname)+r"(?:\s+('?[0-9]+|[IVXL]+))?\s+(.+)$", dname, flags=re.IGNORECASE)
         if m is not None and len(m.groups()) == 2:
             dname=m.groups()[1]
-        m=re.match(r"\s*[0-9]{0,4}\s*"+self.Conname+r"\s*(.*)$", dname, flags=re.IGNORECASE)
+        m=re.match(r"\s*[0-9]{0,4}\s*"+re.escape(self.Conname)+r"\s*(.*)$", dname, flags=re.IGNORECASE)
         if m is not None and len(m.groups()) == 1:
             dname=m.groups()[0]
         return dname
