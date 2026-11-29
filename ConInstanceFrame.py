@@ -852,6 +852,11 @@ class ConInstanceDialogClass(GenConInstanceFrame):
             if spname == "":
                 continue
             folder=RemoveAccents(spname)
+            # If a sub-page folder of this name already exists on the server (a name collision, a reused name,
+            # or a row whose SiteFilename was lost), adopt it rather than overwriting its page with a blank one.
+            if FTP().FileExists(f"{parentpath}/{folder}/index.html"):
+                r.SiteFilename=folder
+                continue
             if pm is not None:
                 pm.Update(f"Creating sub-page '{spname}'")
             sp=ConInstance(parentpath, self._seriesname, folder)
@@ -1479,24 +1484,32 @@ class ConInstanceDialogClass(GenConInstanceFrame):
         parentpath=f"{self._FTPbasedir}/{self.Conname}"   # sub-pages live under the current page's directory
         folder=r.SiteFilename.strip()
         if folder == "":
-            # Not yet created. Confirm, then create the sub-page (seeded from this row's Notes) on entry.
-            if wx.ID_YES != wxMessageBox(f"No sub-page exists for '{spname}'. Do you wish to create one?", style=wx.YES_NO):
-                return
             folder=RemoveAccents(spname)
-            with ModalDialogManager(ProgressMessage2, f"Creating sub-page '{spname}'", parent=self) as pm:
-                ci=ConInstance(parentpath, self._seriesname, folder)
-                ci.IsSubPage=True
-                ci.RootSeriesName=self._rootSeriesName
-                ci.RootConName=self._rootConName
-                ci.Toptext=r.Notes      # one-time seed from the row's Notes; independent thereafter
-                ci.Credits=""
-                ci.ConInstanceRows=[]
-                if not ci.Upload(folder):
-                    wx.MessageBox(f"Could not create the sub-page '{spname}'.", "Create Sub-Page failed", wx.OK|wx.ICON_ERROR)
+            # The row looks un-created, but a folder of this name may already exist on the server (a name
+            # collision, a reused name, or a lost SiteFilename). If it does, adopt it -- never overwrite a
+            # real page with a blank one -- and skip the "create?" prompt.
+            if FTP().FileExists(f"{parentpath}/{folder}/index.html"):
+                r.SiteFilename=folder
+                self.RefreshWindow()
+                self.UpdateNeedsSavingFlag()
+            else:
+                # Not yet created. Confirm, then create the sub-page (seeded from this row's Notes) on entry.
+                if wx.ID_YES != wxMessageBox(f"No sub-page exists for '{spname}'. Do you wish to create one?", style=wx.YES_NO):
                     return
-            r.SiteFilename=folder       # the SP now exists -> mark the row as a working (linked) folder link
-            self.RefreshWindow()
-            self.UpdateNeedsSavingFlag()
+                with ModalDialogManager(ProgressMessage2, f"Creating sub-page '{spname}'", parent=self) as pm:
+                    ci=ConInstance(parentpath, self._seriesname, folder)
+                    ci.IsSubPage=True
+                    ci.RootSeriesName=self._rootSeriesName
+                    ci.RootConName=self._rootConName
+                    ci.Toptext=r.Notes      # one-time seed from the row's Notes; independent thereafter
+                    ci.Credits=""
+                    ci.ConInstanceRows=[]
+                    if not ci.Upload(folder):
+                        wx.MessageBox(f"Could not create the sub-page '{spname}'.", "Create Sub-Page failed", wx.OK|wx.ICON_ERROR)
+                        return
+                r.SiteFilename=folder       # the SP now exists -> mark the row as a working (linked) folder link
+                self.RefreshWindow()
+                self.UpdateNeedsSavingFlag()
 
         # Open the sub-page for editing (it now exists on the server).
         with ModalDialogManager(ConInstanceDialogClass, parentpath, self._seriesname, folder, "", "",
