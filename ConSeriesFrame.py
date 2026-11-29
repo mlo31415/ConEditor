@@ -1140,8 +1140,10 @@ class ConSeriesFrame(GenConSeriesFrame):
                 MessageBox(f"Convention instance {name} already exists in this convention series.")
                 return
 
-        # Add a new, empty row.
-        irow=self._grid.clickedRow
+        # Add a new, empty row. Clamp to the end of the real data: a click on a blank padding row past the
+        # data would leave irow beyond the list, and InsertEmptyRows clamps the insert to the end -- so the
+        # later Rows[irow] accesses would be out of range (IndexError). The new row goes at the list end.
+        irow=min(self._grid.clickedRow, self.Datasource.NumRows)
         self._grid.Datasource.InsertEmptyRows(irow, 1)
 
         # Try to find this convention on Fancyclopedia to pre-fill its data.
@@ -1334,7 +1336,7 @@ class ConSeriesFrame(GenConSeriesFrame):
                 case=1
 
         # We need the names of the previous and next con instance to edit or create the next and prev buttons.
-        conname=self.Datasource[irow].Name
+        conname=self.Datasource[irow].Name if irow < self.Datasource.NumRows else ""   # case 3: a blank line past the data
         prevconname, nextconname=self.GetPrevNext(conname)
         with ModalDialogManager(ConInstanceDialogClass, self._basedirectoryFTP+"/"+self.Seriesname, self.Seriesname, conname, prevconname, nextconname, Create=Create) as dlg:
 
@@ -1780,7 +1782,9 @@ class ConSeriesFrame(GenConSeriesFrame):
 
         # 2) Load that series (hidden) and list its real (non-cross-link) conventions.
         ownerFrame=ConSeriesFrame(self._basedirectoryFTP, owner, self._conserieslist, show=False)
-        cons=[c for c in ownerFrame.Datasource.Rows if c.Name.strip() and not c.IsCrossLink]
+        # Only conventions that actually have a page can be cross-link targets: a page-less row (empty URL)
+        # or a cross-link would produce a link to a directory that does not exist.
+        cons=[c for c in ownerFrame.Datasource.Rows if c.Name.strip() and c.URL.strip() and not c.IsCrossLink]
         ownerFrame.Destroy()
         if not cons:
             wxMessageBox(f"No conventions found in '{owner}'.")
