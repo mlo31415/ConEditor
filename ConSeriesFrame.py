@@ -1454,12 +1454,10 @@ class ConSeriesFrame(GenConSeriesFrame):
             return  # Bail out if no input provided
 
         Log(f"OnPopupRenameConInstancePage(row[{irow}] to '{newname}')")
-        self.RenameConInstancePage(irow, newname)
-        self.Datasource.Rows[irow].Name=newname
+        if not self.RenameConInstancePage(irow, newname):     # Updates the row name and regenerates the neighbours itself; leaves everything unchanged on failure
+            return
         self._grid.RefreshWxGridFromDatasource()
         self.RefreshWindow()
-
-        self.RegenerateAdjacentConInstancePages(irow)
 
         event.Skip()
 
@@ -1496,16 +1494,21 @@ class ConSeriesFrame(GenConSeriesFrame):
 
 
 
-    def RenameConInstancePage(self, irow: int, newname: str) -> None:
+    def RenameConInstancePage(self, irow: int, newname: str) -> bool:
 
         oldname=self.Datasource.Rows[irow].Name
 
-        if len(oldname) > 0:
-            if oldname[0:1] == ".." or oldname[0:2] == "/..":
-                Log(f"UploadConSeries(): The old directory name '{oldname}' is not in this directory, so we will not attempt to rename it.")
-
         with ModalDialogManager(ProgressMessage2, f"Renaming Con instance '{oldname}' as '{newname}' on server", parent=self) as pm:
-            FTP().Rename(oldname, newname)
+            # Rename is relative to the FTP connection's current directory, so move to the series directory first.
+            FTP().SetDirectory(f"{self._basedirectoryFTP}/{self.Seriesname}")
+            if not FTP().Rename(oldname, newname):
+                msg=FTP().LastMessage
+                Log(f"RenameConInstancePage(): rename of '{oldname}' to '{newname}' failed. {msg}")
+                wx.MessageBox(f"Could not rename '{oldname}' to '{newname}' on the server.  Nothing was changed.")
+                return False
+
+            # The rename succeeded, so update the row name before regenerating pages so they pick up the new name.
+            self.Datasource.Rows[irow].Name=newname
 
             # Download and then Upload the Con instance page to update its new name.
             pm.Update(f"Refreshing '{newname}'")
@@ -1514,13 +1517,10 @@ class ConSeriesFrame(GenConSeriesFrame):
             Log(f"RegenerateAdjacentConInstancePages '{prev}' and '{nxt}'")
             self.DownloadThenUploadConInstancePage(self.Seriesname, newname, prev, nxt, pm=pm)
 
-            prev, nxt=self.GetPrevNext(oldname)
-            if prev is None or nxt is None:
-                Log(f"RenameConInstancePage() can't find {oldname} in Datasource.Rows")
-                return
-
             # Now do the same for the previous and next pages to update the inter-page links.
             self.RegenerateAdjacentConInstancePages(irow)
+
+        return True
 
     #------------------
     # Take an existing con instance and move it to a new con series.  This can either be a simple move or a move-and-link
