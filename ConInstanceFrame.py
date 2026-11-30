@@ -2404,9 +2404,11 @@ class ConInstanceDialogClass(GenConInstanceFrame):
             # Everything else needs to run through some checks
             if not self.Datasource[row].IsLinkRow:
                 newfname=self.Datasource[row][col]
-                # The file extension is never editable here: restore the original extension before proceeding.
-                newname, _=os.path.splitext(newfname)
-                newfname=newname+oext
+                # The file extension is never editable here, but the name itself may contain dots (e.g.
+                # "Program 2.5"). Keep the original extension as a fixed suffix rather than splitting the new
+                # name at its last dot (which dropped everything after it).
+                if oext and not newfname.lower().endswith(oext.lower()):
+                    newfname=newfname+oext
                 self.Datasource[row][col]=newfname
                 # Log("OnGridCellChanged(): About to refresh #1")
                 self.RefreshWindow()
