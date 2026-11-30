@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import os
 import re
-import sys
 import html
 from urllib.parse import quote, unquote
 
@@ -726,7 +725,6 @@ class ConInstanceDatasource(GridDataSource):
             ColDefinition("Size (MB)", Type="float", IsEditable=IsEditable.Maybe),
             ColDefinition("Notes", Width=150)
         ])
-        self._element=ConInstanceRow
         self._coninstanceRows: list[ConInstanceRow]=[]  # This supplies the Rows property that GridDataSource needs
         self._name: str=""
         self._specialTextColor: Color|None=None

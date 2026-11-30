@@ -1,11 +1,9 @@
 from __future__ import annotations
 
 import os
-import sys
 import re
 import wx
 import wx.grid
-import json
 import html
 from datetime import datetime
 
@@ -72,8 +70,7 @@ def main():
     except Exception as e:
         Log(f"Main: could not load 'Fanac logo for pdf headers.jpg'; PDF headers will have no logo: {e}", isError=True)
 
-    with open("FTP Credentials.json") as f:
-        UpdateFTPLog.Init(json.loads(f.read())["ID"], "/updatelog.txt")
+    UpdateFTPLog.Init("/updatelog.txt")
 
     UpdateFTPLog.LogText("-----------------------------------------------------------------------\nConEditor starting.")
     LogFlush()
@@ -222,8 +219,6 @@ class ConEditorFrame(GenConEditorFrame):
         GenConEditorFrame.__init__(self, parent)
         SetWindowIcon(self, PyiResourcePath("ConEditor.ico"))   # title-bar/taskbar icon (bundled in the exe via the .spec)
 
-        # Class instance variables associated with RMB actions, etc.
-        self.userSelection=None
 
         self._baseDirFTP: str=""
 
@@ -767,8 +762,7 @@ class ConEditorFrame(GenConEditorFrame):
             wx.MessageBox(f"The rename of '{oldname}' as '{newname}' has finished.", "Rename finished", wx.OK|wx.ICON_INFORMATION)
 
     # ------------------
-    def OnTopTextUpdated(self, event):        
-        self.Datasource.toptext=self.m_textCtrlTopText.GetValue()
+    def OnTopTextUpdated(self, event):
         self.RefreshWindow()
 
     # ------------------

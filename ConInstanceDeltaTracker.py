@@ -119,21 +119,15 @@ class ConInstanceDeltaTracker:
 
 
     @property
-    def Num(self) -> int:
-        return len(self._deltas)
-
-    @property
     def Deltas(self) -> list[Delta]:
         return self._deltas
 
 
 class UpdateFTPLog:
-    g_ID: str|None =None
     g_Logfilename: str|None=None
 
     @staticmethod
-    def Init(id: str, logfilename: str) -> None:
-        UpdateFTPLog.g_ID=id
+    def Init(logfilename: str) -> None:
         UpdateFTPLog.g_Logfilename=logfilename
 
     @staticmethod

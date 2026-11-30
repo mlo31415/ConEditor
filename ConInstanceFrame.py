@@ -271,7 +271,6 @@ class ConInstanceDialogClass(GenConInstanceFrame):
         self._seriesname=seriesname # The name of the series
         self.Conname=conname        # The actual name of the con (or sub-page) directory on conpubs
         self.ConInstanceDates=""    # The con's date(s) (from its row on the con series page); used in the PDF page header. May be empty if unknown.
-        self._credits=""
 
         self._signature=0
 
@@ -281,7 +280,6 @@ class ConInstanceDialogClass(GenConInstanceFrame):
         self._returnMessage=""  # Error message if download failed
         self._uploaded=False    # Has this con instance been successfully uploaded since ut was initialized? (This is needed to generate the return value from the dialog.)
         self._downloaded=False  # Has this con instance been successfully downloaded?
-        self._valid=False       # Is this a valid ConInstanceDialogClass?
 
         self.Datasource.SpecialTextColor=None
 
@@ -296,7 +294,6 @@ class ConInstanceDialogClass(GenConInstanceFrame):
         self.PrevConInstanceName=prevconname
         self.NextConInstanceName=nextconname
 
-        self._valid=True
         # The "bring up to date" progress controller, when this dialog is being driven by one of the bring-up-to-date
         # walks (set by _WalkSeriesPdfs on each con dialog it opens). None in all ordinary editing. See
         # BringUpToDateProgress; the walk uses it to log each PDF, update the remaining counts, and honor Pause/Quit.

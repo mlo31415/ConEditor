@@ -542,20 +542,6 @@ class ConSeriesFrame(GenConSeriesFrame):
         return packed
 
 
-    # ---------------------
-    # Unpack extra: something like stuff (con name) stuff, and ignore some things that might look like con names but aren't. (E.g., (virtual))
-    # Return first-stuff, con-name, later-stuff.  If no con-name, it's all in first-stuff
-    @staticmethod
-    def UnpackExtra(extra: str) -> tuple[str, str, str]:
-        m=re.match(r"^([^()]*)(\(.*?\))?(.*)$", extra)
-        if m is None:
-            return "", "", ""
-        if len(m.groups()) == 3:
-            g2=str(m.groups()[1])
-            if g2.lower() == "(virtual)":    # A Common parenthesized extra that is not a con's name
-                return extra, "", ""
-            return str(m.groups()[0]), g2, str(m.groups()[2])   # m.groups()[n] is some sort of generalized str
-        return extra, "", ""    # No match -- just return
 
 
     #-------------------

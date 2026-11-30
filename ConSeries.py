@@ -230,7 +230,6 @@ class ConSeries(GridDataSource):
             ColDefinition("Locale", Width=30),
             ColDefinition("GoHs", Width=30),
         ])
-        self._element=Con
         self._series: list[Con]=[]  # This supplies the Rows property that GridDataSource needs
         self._name: str=""
 
