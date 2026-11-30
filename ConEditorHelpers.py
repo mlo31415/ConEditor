@@ -22,7 +22,7 @@ def FetchConSeriesFromFancy(name, retry: bool = False, silent: bool = False) -> 
     wait=wx.BusyCursor()  # The busy cursor will show until wait is destroyed
     pageurl="https://fancyclopedia.org/"+WikiPagenameToWikiUrlname(name)        # 162.246.254.57
     try:
-        response=requests.get(pageurl)
+        response=requests.get(pageurl, timeout=30)
     except Exception:
         del wait  # End the wait cursor
         Log("FetchConSeriesFromFancy: Got exception when trying to open "+pageurl)
@@ -31,7 +31,7 @@ def FetchConSeriesFromFancy(name, retry: bool = False, silent: bool = False) -> 
                 if dlg.ShowModal() != wx.ID_OK or len(dlg.GetValue().strip()) == 0:
                     return None, None
                 response=dlg.GetValue()
-            return FetchConSeriesFromFancy(response)
+            return FetchConSeriesFromFancy(response, retry=True, silent=silent)
         return None, None
 
     soup=BeautifulSoup(response.text, 'html.parser')
@@ -54,7 +54,7 @@ def FetchConSeriesFromFancy(name, retry: bool = False, silent: bool = False) -> 
                 heads=bsrow.find_all("th")
                 if len(heads) > 0:
                     for head in heads:
-                        headers.append(head.contents[0])
+                        headers.append(head.contents[0] if head.contents else "")   # an empty <th> has no contents
                     headers=[html.unescape(RemoveAllHTMLTags(UnformatLinks(str(h))).strip()) for h in headers]
                     continue
 
@@ -128,10 +128,11 @@ def FetchConSeriesFromFancy(name, retry: bool = False, silent: bool = False) -> 
         if len(badrows) > 0:
             for r in badrows:
                 LogError(f"FetchConSeriesFromFancy: wrong-length row in Fancy 3 page '{name}' (convention skipped): {r}")
-            wx.MessageBox(f"The Fancyclopedia 3 page '{name}' has {len(badrows)} row(s) with the wrong number of "
-                          f"columns. Those conventions were skipped and won't appear here -- please fix the page so "
-                          f"they aren't lost:\n{pageurl}",
-                          "Malformed rows on a Fancyclopedia page")
+            if not silent:
+                wx.MessageBox(f"The Fancyclopedia 3 page '{name}' has {len(badrows)} row(s) with the wrong number of "
+                              f"columns. Those conventions were skipped and won't appear here -- please fix the page so "
+                              f"they aren't lost:\n{pageurl}",
+                              "Malformed rows on a Fancyclopedia page")
 
         return name, cons
 
