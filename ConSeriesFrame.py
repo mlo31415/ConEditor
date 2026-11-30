@@ -1130,15 +1130,38 @@ class ConSeriesFrame(GenConSeriesFrame):
     #------------------
     def OnPopupCreateNewConPage(self, event):     
 
-        name=MessageBoxInput("Enter name of convention instance to be added.", title="Create a New Convention Instance", Parent=self)
-        if name == "":
-            return
-
-        # Check to make sure this instance name is not already present.
-        for row in self.Datasource.Rows:
-            if row.Name == name:
-                MessageBox(f"Convention instance {name} already exists in this convention series.")
+        name=""
+        while True:
+            name=MessageBoxInput("Enter name of convention instance to be added.", title="Create a New Convention Instance", initialValue=name, Parent=self)
+            if name == "":
                 return
+
+            # Is this instance name already present?
+            iexisting=next((i for i, row in enumerate(self.Datasource.Rows) if row.Name == name), None)
+            if iexisting is None:
+                break
+
+            # It is. If its row has no page yet, offer to create that one (as a double-click on it would);
+            # otherwise the only choices are a different name or cancel.
+            if self.Datasource.Rows[iexisting].URL == "":
+                dlg=wx.MessageDialog(self, f"Convention instance '{name}' is already listed in this convention series, but has no page yet.",
+                                     "Convention Instance Already Listed", wx.YES_NO|wx.CANCEL|wx.ICON_QUESTION)
+                dlg.SetYesNoCancelLabels(f"Create '{name}'", "Change the name", "Cancel")
+            else:
+                dlg=wx.MessageDialog(self, f"Convention instance '{name}' already exists in this convention series.",
+                                     "Convention Instance Already Exists", wx.OK|wx.CANCEL|wx.ICON_QUESTION)
+                dlg.SetOKCancelLabels("Change the name", "Cancel")
+            resp=dlg.ShowModal()
+            dlg.Destroy()
+            if resp == wx.ID_YES:
+                if self._BlockIfCrossLink(iexisting):
+                    return
+                self.EditConInstancePage(iexisting, Create=True)
+                self.RefreshWindow()
+                return
+            if resp not in (wx.ID_NO, wx.ID_OK):
+                return      # Cancel (or the dialog was closed)
+            # "Change the name": loop and ask again, pre-filled with what was typed
 
         # Add a new, empty row. Clamp to the end of the real data: a click on a blank padding row past the
         # data would leave irow beyond the list, and InsertEmptyRows clamps the insert to the end -- so the
