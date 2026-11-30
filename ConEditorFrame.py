@@ -109,7 +109,7 @@ class Convention(GridDataRowClass):
         # (Could use return eval("self."+name))
         if index == "Convention" or index == 0:
             return self._name
-        return "Convention.Val can't interpret '"+str(index)+"'"
+        raise KeyError(f"Convention.Val can't interpret '{index}'")
 
     def __setitem__(self, nameOrCol: str|int|slice, value: ColDefinition|str) -> None:
         # (Could use return eval("self."+name))
@@ -567,39 +567,47 @@ class ConEditorFrame(GenConEditorFrame):
     # ------------------
     def OnGridCellDoubleClick(self, event):            
         self._grid.OnGridCellDoubleClick(event)
-        if event.GetRow() > self.Datasource.NumRows:
-            return      # For now, we do nothing when you double-click in an empty cell
+        if event.GetRow() >= self.Datasource.NumRows:
+            return      # Do nothing when you double-click past the real rows (an empty cell)
 
         self.EditConSeries()
 
     # ------------------
     def EditConSeries(self, IsNewSeries: bool=False):
+        inserted=False
         if self._grid.clickedRow >= self.Datasource.NumRows:
             self.Datasource.Rows.insert(self._grid.clickedRow, Convention())
             self.RefreshWindow()
-        conseriesname=self.Datasource[self._grid.clickedRow][0]
+            inserted=True
+        irow=self._grid.clickedRow
+        newRow=inserted or IsNewSeries      # a blank row added for a brand-new series: drop it if the user cancels
+        conseriesname=self.Datasource[irow][0]
         Log(f"EditConSeries: {conseriesname=}", Flush=True)
         # Create list of con series required by the con series editor
         conserieslist=[row.Name for row in self.Datasource.Rows]
-        irow=self._grid.clickedRow
         rollSeries=(0, 0, 0)
         cspUploaded=False
+        created=False
         with ModalDialogManager(ConSeriesFrame, self._baseDirFTP, conseriesname, conserieslist) as dlg:
-            if len(dlg.Seriesname.strip()) == 0:  # If the user didn't supply a con series name, we exit and don't show the dialog
-                return
+            if len(dlg.Seriesname.strip()) > 0:     # the user supplied a con series name
+                dlg._isNewSeriesPage=IsNewSeries    # This will prevent attempt to back up non-existent current series file
+                Log(f"EditConSeries: about to dlg.ShowModal()", Flush=True)
+                if dlg.ShowModal() == wx.OK:
+                    conseriesname=dlg.tConSeries.GetValue()
+                    self.Datasource.Rows[irow].URL="./"+conseriesname+"/index.html"
+                    self.Datasource.Rows[irow].Name=conseriesname
+                    # Roll-up happens ONLY when the user explicitly uploaded the series page -- never from browsing.
+                    # If it was uploaded and every con in it now carries a current marker, the whole series is current;
+                    # record that on the main con list and persist it, so a later site-wide run can skip the series.
+                    cspUploaded=dlg._uploaded
+                    rollSeries=dlg.SeriesRollupDoneVersions()
+                    created=True
 
-            dlg._isNewSeriesPage=IsNewSeries        # This will prevent attempt to back up non-existent current series file
-
-            Log(f"EditConSeries: about to dlg.ShowModal()", Flush=True)
-            if dlg.ShowModal() == wx.OK:
-                conseriesname=dlg.tConSeries.GetValue()
-                self.Datasource.Rows[irow].URL="./"+conseriesname+"/index.html"
-                self.Datasource.Rows[irow].Name=conseriesname
-                # Roll-up happens ONLY when the user explicitly uploaded the series page -- never from browsing.
-                # If it was uploaded and every con in it now carries a current marker, the whole series is current;
-                # record that on the main con list and persist it, so a later site-wide run can skip the series.
-                cspUploaded=dlg._uploaded
-                rollSeries=dlg.SeriesRollupDoneVersions()
+        # The user cancelled a brand-new series (no name, or Cancel): remove the blank row we added for it.
+        if not created and newRow and not self.Datasource.Rows[irow].Name.strip():
+            del self.Datasource.Rows[irow]
+            self.RefreshWindow()
+            return
 
         # Raise-only: never lowers an existing marker.
         rollCsp, rollCip, rollPdf=rollSeries
