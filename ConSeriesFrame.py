@@ -1889,28 +1889,30 @@ class ConSeriesFrame(GenConSeriesFrame):
         if self._grid.clickedRow >= self.Datasource.NumRows:
             return      # Double-clicking below the bottom means nothing
 
-        # A double-click on the Display Name opens/creates the con instance.
-        if self._grid.clickedColumn == self.Datasource.ColDefs.index("Display Name"):
-            irow=event.GetRow()
-            if self._BlockIfCrossLink(irow):
-                return
-            url=self.Datasource[irow].URL
-
-            # If we double-click on a line that is not yet linked, allow the user to create one.
-            if url == "":
-                if wx.ID_YES != wxMessageBox(f"No page exists for this convention. Do you wish to create one?", style=wx.YES_NO):
-                    return
-                # EditConInstancePage() will create a new con instance and populate it from the row.
-
-            # Only an unlinked row may open as a new, empty page. A linked row has a page on the server: if it
-            # can't be downloaded we must refuse, not open an empty editor whose upload would replace it.
-            self.EditConInstancePage(irow, Create=(url == ""))
-
-            self.RefreshWindow()
-
         # A double-click on the Extras cell opens the Extras dialog (item 7 / Q7).
-        elif self._grid.clickedColumn == self.Datasource.ColDefs.index("Extras"):
+        if self._grid.clickedColumn == self.Datasource.ColDefs.index("Extras"):
             self.OnEditExtras(event.GetRow())
+            return
+
+        # A double-click anywhere else on the row opens/creates the con instance.
+        irow=event.GetRow()
+        event.Skip(False)   # Don't also start the in-place cell editor once the page dialog closes
+        if self._BlockIfCrossLink(irow):
+            return
+        url=self.Datasource[irow].URL
+
+        # If we double-click on a line that is not yet linked, allow the user to create one.
+        if url == "":
+            if wx.ID_YES != wxMessageBox(f"No page exists for this convention. Do you wish to create one?", style=wx.YES_NO):
+                event.Skip()    # Declined: let the double-click edit the cell in place, as it did before
+                return
+            # EditConInstancePage() will create a new con instance and populate it from the row.
+
+        # Only an unlinked row may open as a new, empty page. A linked row has a page on the server: if it
+        # can't be downloaded we must refuse, not open an empty editor whose upload would replace it.
+        self.EditConInstancePage(irow, Create=(url == ""))
+
+        self.RefreshWindow()
 
 
     #-------------------
