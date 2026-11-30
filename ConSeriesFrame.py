@@ -1457,11 +1457,14 @@ class ConSeriesFrame(GenConSeriesFrame):
 
     #------------------
     def OnPopupDeleteConPage(self, event):
-        # Determine the selected rows, falling back to the right-clicked row when there's no selection.
+        # Act on the selection only when the right-click lands inside it; otherwise on just the clicked row.
+        clicked=self._grid.clickedRow
         if self._grid.HasSelection():
             top, _, bottom, _=self._grid.LocateSelection()
+            if not (top <= clicked <= bottom):
+                top=bottom=clicked
         else:
-            top=bottom=self._grid.clickedRow
+            top=bottom=clicked
 
         nrows=self.Datasource.NumRows
         if top < 0 or top >= nrows:

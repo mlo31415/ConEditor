@@ -1553,11 +1553,14 @@ class ConInstanceDialogClass(GenConInstanceFrame):
     # sub-page dir -> remove the original), both index.html pages are rewritten, and the rows move from this
     # page to the sub-page. Only ordinary file rows are eligible.
     def OnPopupMoveToSubPage(self, event):
-        # Determine the selected rows (a block, or the single right-clicked row).
+        # Act on the selection only when the right-click lands inside it; otherwise on just the clicked row.
+        clicked=self._grid.clickedRow
         if self._grid.HasSelection():
             top, _, bottom, _=self._grid.LocateSelection()
+            if not (top <= clicked <= bottom):
+                top=bottom=clicked
         else:
-            top=bottom=self._grid.clickedRow
+            top=bottom=clicked
         if top < 0 or top >= self.Datasource.NumRows:
             return
         if bottom >= self.Datasource.NumRows:
@@ -1766,10 +1769,14 @@ class ConInstanceDialogClass(GenConInstanceFrame):
                           "Move to different con", wx.OK|wx.ICON_WARNING)
             return
 
+        # Act on the selection only when the right-click lands inside it; otherwise on just the clicked row.
+        clicked=self._grid.clickedRow
         if self._grid.HasSelection():
             top, _, bottom, _=self._grid.LocateSelection()
+            if not (top <= clicked <= bottom):
+                top=bottom=clicked
         else:
-            top=bottom=self._grid.clickedRow
+            top=bottom=clicked
         if top < 0 or top >= self.Datasource.NumRows:
             return
         bottom=min(bottom, self.Datasource.NumRows-1)
@@ -2355,17 +2362,19 @@ class ConInstanceDialogClass(GenConInstanceFrame):
 
     # ------------------
     def OnPopupDeleteRow(self, event):
+        # Act on the selection only when the right-click lands inside it; otherwise on just the clicked row.
+        clicked=self._grid.clickedRow
         if self._grid.HasSelection():
             top, left, bottom, right=self._grid.LocateSelection()
-            nrows=self.Datasource.NumRows
-            if top >= nrows:
-                top=nrows-1
-            if bottom >= nrows:
-                bottom=nrows-1
+            if not (top <= clicked <= bottom):
+                top=bottom=clicked
         else:
-            if self._grid.clickedRow >= self.Datasource.NumRows:
-                return
-            top=bottom=self._grid.clickedRow
+            top=bottom=clicked
+        nrows=self.Datasource.NumRows
+        if top >= nrows:        # the click/selection is in the blank padding below the data -- nothing to delete
+            return
+        if bottom >= nrows:
+            bottom=nrows-1
 
         self._grid.Grid.ClearSelection()
 
