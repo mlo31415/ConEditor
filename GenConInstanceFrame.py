@@ -70,7 +70,7 @@ class GenConInstanceFrame ( wx.Dialog ):
 
 		fgSizer4.Add( self.topText, 1, wx.ALIGN_CENTER_VERTICAL|wx.ALL|wx.EXPAND, 5 )
 
-		self.m_staticText21 = wx.StaticText( self, wx.ID_ANY, u"Credits:", wx.DefaultPosition, wx.DefaultSize, 0 )
+		self.m_staticText21 = wx.StaticText( self, wx.ID_ANY, u"Thanks to:", wx.DefaultPosition, wx.DefaultSize, 0 )
 		self.m_staticText21.Wrap( -1 )
 
 		fgSizer4.Add( self.m_staticText21, 0, wx.ALL, 5 )
