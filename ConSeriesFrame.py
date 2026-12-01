@@ -1163,9 +1163,8 @@ class ConSeriesFrame(GenConSeriesFrame):
             for con in cons:
                 if con.Name == name:
                     self.Datasource.Rows[irow]=con
-                    self.EditConInstancePage(irow, Create=True)
+                    self.EditConInstancePage(irow, Create=True)     # regenerates the neighbours itself if the page is created
                     self._grid.RefreshWxGridFromDatasource()
-                    self.RegenerateAdjacentConInstancePages(irow)
                     return
 
         # Not found on Fancyclopedia (or series has no Fancyclopedia page).
@@ -1183,9 +1182,8 @@ class ConSeriesFrame(GenConSeriesFrame):
         # opens with it populated and the server directory is named correctly.
         self.Datasource.Rows[irow].Name=name
 
-        self.EditConInstancePage(irow, Create=True)
+        self.EditConInstancePage(irow, Create=True)     # regenerates the neighbours itself if the page is created
         self._grid.RefreshWxGridFromDatasource()
-        self.RegenerateAdjacentConInstancePages(irow)
 
 
     #------------------
@@ -1344,6 +1342,10 @@ class ConSeriesFrame(GenConSeriesFrame):
                 assert len(row.Name) > 0
                 case=1
 
+        # If the row has no page yet and one gets created here, its neighbours' prev/next buttons must be updated
+        # to include it (see below).
+        wasUnlinked=case != 1
+
         # We need the names of the previous and next con instance to edit or create the next and prev buttons.
         conname=self.Datasource[irow].Name if irow < self.Datasource.NumRows else ""   # case 3: a blank line past the data
         prevconname, nextconname=self.GetPrevNext(conname)
@@ -1425,6 +1427,12 @@ class ConSeriesFrame(GenConSeriesFrame):
                 self.Datasource.Rows[irow].URL="index.html"
 
         # Log("ModalDialogManager(ConInstanceDialogClass() done")
+
+        # A page was just created for a previously unlinked con: it is now in the running order, so its neighbours'
+        # prev/next buttons must point at it. (Only when it was actually uploaded -- otherwise there is no page
+        # for them to point at.)
+        if cipUploaded and wasUnlinked:
+            self.RegenerateAdjacentConInstancePages(irow)
 
         if cipUploaded and rollCip and rollPdf:
             row=self.Datasource.Rows[irow]
