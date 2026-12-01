@@ -182,6 +182,14 @@ class GenConSeriesFrame ( wx.Dialog ):
 		self.m_popupRenameConInstancePage = wx.MenuItem( self.m_GridPopup, wx.ID_ANY, u"Rename Convention Instance Page", wx.EmptyString, wx.ITEM_NORMAL )
 		self.m_GridPopup.Append( self.m_popupRenameConInstancePage )
 
+		self.m_popupDeleteConPage = wx.MenuItem( self.m_GridPopup, wx.ID_ANY, u"Delete Convention Page", wx.EmptyString, wx.ITEM_NORMAL )
+		self.m_GridPopup.Append( self.m_popupDeleteConPage )
+
+		self.m_popupChangeConSeries = wx.MenuItem( self.m_GridPopup, wx.ID_ANY, u"Change Convention Series", wx.EmptyString, wx.ITEM_NORMAL )
+		self.m_GridPopup.Append( self.m_popupChangeConSeries )
+
+		self.m_GridPopup.AppendSeparator()
+
 		self.m_popupUnlink = wx.MenuItem( self.m_GridPopup, wx.ID_ANY, u"Unlink", wx.EmptyString, wx.ITEM_NORMAL )
 		self.m_GridPopup.Append( self.m_popupUnlink )
 
@@ -192,12 +200,6 @@ class GenConSeriesFrame ( wx.Dialog ):
 		self.m_GridPopup.Append( self.m_popupEditExtras )
 
 		self.m_GridPopup.AppendSeparator()
-
-		self.m_popupDeleteConPage = wx.MenuItem( self.m_GridPopup, wx.ID_ANY, u"Delete Convention Page", wx.EmptyString, wx.ITEM_NORMAL )
-		self.m_GridPopup.Append( self.m_popupDeleteConPage )
-
-		self.m_popupChangeConSeries = wx.MenuItem( self.m_GridPopup, wx.ID_ANY, u"Change Convention Series", wx.EmptyString, wx.ITEM_NORMAL )
-		self.m_GridPopup.Append( self.m_popupChangeConSeries )
 
 		self.m_popupAllowEditCell = wx.MenuItem( self.m_GridPopup, wx.ID_ANY, u"Allow Cell Edit", wx.EmptyString, wx.ITEM_NORMAL )
 		self.m_GridPopup.Append( self.m_popupAllowEditCell )
