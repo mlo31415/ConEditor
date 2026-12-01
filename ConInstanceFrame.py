@@ -315,6 +315,10 @@ class ConInstanceDialogClass(GenConInstanceFrame):
         # The Fancyclopedia URL is derived from the con name on upload, so the box is display-only; a typed
         # value would be ignored. Make it read-only.
         self.tConInstanceFancyURL.SetEditable(False)
+        # The con name is the name of the con's server folder, and the page always uploads to that folder. A
+        # typed name would only rename the series-page row (and the PDF headers), leaving its link pointing at
+        # a folder that does not exist. Renaming is done with Rename on the con series page, so make it read-only.
+        self.tConInstanceName.SetEditable(False)
 
         self.MarkAsSaved()
         # Log("ConInstanceDialogClass.__init__(): About to refresh window.")
