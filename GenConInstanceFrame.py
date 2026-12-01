@@ -182,7 +182,7 @@ class GenConInstanceFrame ( wx.Dialog ):
 		self.m_popupRegenPDFHeader = wx.MenuItem( self.m_GridPopup, wx.ID_ANY, u"Regenerate PDF Header", wx.EmptyString, wx.ITEM_NORMAL )
 		self.m_GridPopup.Append( self.m_popupRegenPDFHeader )
 
-		self.m_popupOpenInBrowser = wx.MenuItem( self.m_GridPopup, wx.ID_ANY, u"Open in Browser", wx.EmptyString, wx.ITEM_NORMAL )
+		self.m_popupOpenInBrowser = wx.MenuItem( self.m_GridPopup, wx.ID_ANY, u"Open row target in Browser", wx.EmptyString, wx.ITEM_NORMAL )
 		self.m_GridPopup.Append( self.m_popupOpenInBrowser )
 
 		self.m_popupViewPDF = wx.MenuItem( self.m_GridPopup, wx.ID_ANY, u"View PDF", wx.EmptyString, wx.ITEM_NORMAL )

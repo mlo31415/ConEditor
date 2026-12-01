@@ -1183,7 +1183,7 @@ class ConInstanceDialogClass(GenConInstanceFrame):
             if not r.IsTextRow and not r.IsLinkRow and ExtensionMatches(r.SiteFilename, ".pdf"):
                 self.m_popupRegenPDFHeader.Enabled=True
 
-        # Enable "Open in Browser" for any row with a live page/file: a file row, a link row, or a
+        # Enable "Open row target in Browser" for any row with a live page/file: a file row, a link row, or a
         # created sub-page. Text rows and not-yet-created sub-pages (no SiteFilename) have no page.
         if row < self.Datasource.NumRows:
             r=self.Datasource.Rows[row]

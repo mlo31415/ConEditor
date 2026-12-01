@@ -2609,7 +2609,7 @@
           <property name="help"></property>
           <property name="id">wxID_ANY</property>
           <property name="kind">wxITEM_NORMAL</property>
-          <property name="label">Open in Browser</property>
+          <property name="label">Open row target in Browser</property>
           <property name="name">m_popupOpenInBrowser</property>
           <property name="permission">none</property>
           <property name="shortcut"></property>
