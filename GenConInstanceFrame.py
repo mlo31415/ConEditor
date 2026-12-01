@@ -159,7 +159,7 @@ class GenConInstanceFrame ( wx.Dialog ):
 		self.m_popupNewsletter = wx.MenuItem( self.m_GridPopup, wx.ID_ANY, u"+Newsletter", wx.EmptyString, wx.ITEM_NORMAL )
 		self.m_GridPopup.Append( self.m_popupNewsletter )
 
-		self.m_popupPhotosAndVideo = wx.MenuItem( self.m_GridPopup, wx.ID_ANY, u"+Photos & Video", wx.EmptyString, wx.ITEM_NORMAL )
+		self.m_popupPhotosAndVideo = wx.MenuItem( self.m_GridPopup, wx.ID_ANY, u"+Photos && Video", wx.EmptyString, wx.ITEM_NORMAL )
 		self.m_GridPopup.Append( self.m_popupPhotosAndVideo )
 
 		self.m_popupConventionReports = wx.MenuItem( self.m_GridPopup, wx.ID_ANY, u"+Convention Reports", wx.EmptyString, wx.ITEM_NORMAL )
