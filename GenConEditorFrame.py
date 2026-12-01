@@ -113,6 +113,11 @@ class GenConEditorFrame ( wx.Frame ):
 		self.m_popupRename = wx.MenuItem( self.m_GridPopup, wx.ID_ANY, u"Rename Convention Series", wx.EmptyString, wx.ITEM_NORMAL )
 		self.m_GridPopup.Append( self.m_popupRename )
 
+		self.m_GridPopup.AppendSeparator()
+
+		self.m_popupBringEverythingUpToDate = wx.MenuItem( self.m_GridPopup, wx.ID_ANY, u"Bring everything up to date", wx.EmptyString, wx.ITEM_NORMAL )
+		self.m_GridPopup.Append( self.m_popupBringEverythingUpToDate )
+
 		self.Bind( wx.EVT_RIGHT_DOWN, self.GenConEditorFrameOnContextMenu )
 
 
@@ -137,6 +142,7 @@ class GenConEditorFrame ( wx.Frame ):
 		self.Bind( wx.EVT_MENU, self.OnPopupDeleteCon, id = self.m_popupItemDeleteConventionSeries.GetId() )
 		self.Bind( wx.EVT_MENU, self.OnPopupEditCon, id = self.m_popupItemEdit.GetId() )
 		self.Bind( wx.EVT_MENU, self.OnPopupRename, id = self.m_popupRename.GetId() )
+		self.Bind( wx.EVT_MENU, self.OnPopupBringEverythingUpToDate, id = self.m_popupBringEverythingUpToDate.GetId() )
 
 	def __del__( self ):
 		pass
@@ -195,6 +201,9 @@ class GenConEditorFrame ( wx.Frame ):
 		event.Skip()
 
 	def OnPopupRename( self, event ):
+		event.Skip()
+
+	def OnPopupBringEverythingUpToDate( self, event ):
 		event.Skip()
 
 	def GenConEditorFrameOnContextMenu( self, event ):

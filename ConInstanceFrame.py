@@ -243,24 +243,6 @@ class ConInstanceDialogClass(GenConInstanceFrame):
         self._dragScrollTimer=wx.Timer(self)
         self.Bind(wx.EVT_TIMER, self._OnDragScrollTick, self._dragScrollTimer)
 
-        # "Replace URL" RMB item: point a row at a different URL (see OnPopupReplaceURL). Added here in code
-        # rather than in ConEditor.fbp/GenConInstanceFrame.py, which is generated. Placed just below "Update File".
-        self.m_popupReplaceURL=wx.MenuItem(self.m_GridPopup, wx.ID_ANY, "Replace URL", wx.EmptyString, wx.ITEM_NORMAL)
-        self.m_GridPopup.Insert(self.m_GridPopup.GetMenuItems().index(self.m_popupUpdateFile)+1, self.m_popupReplaceURL)
-        self.Bind(wx.EVT_MENU, self.OnPopupReplaceURL, id=self.m_popupReplaceURL.GetId())
-
-        # "View PDF" RMB item: download a PDF row's file and open it in the default PDF application (see
-        # OnPopupViewPDF). Added in code too, placed just below "Open in Browser".
-        self.m_popupViewPDF=wx.MenuItem(self.m_GridPopup, wx.ID_ANY, "View PDF", wx.EmptyString, wx.ITEM_NORMAL)
-        self.m_GridPopup.Insert(self.m_GridPopup.GetMenuItems().index(self.m_popupOpenInBrowser)+1, self.m_popupViewPDF)
-        self.Bind(wx.EVT_MENU, self.OnPopupViewPDF, id=self.m_popupViewPDF.GetId())
-
-        # "Move to different con" RMB item: move the selected rows (and their files) to a sibling con instance
-        # in this series (see OnPopupMoveToDifferentCon). Added in code, just below "Move to Sub-Page...".
-        self.m_popupMoveToDifferentCon=wx.MenuItem(self.m_GridPopup, wx.ID_ANY, "Move to different con...", wx.EmptyString, wx.ITEM_NORMAL)
-        self.m_GridPopup.Insert(self.m_GridPopup.GetMenuItems().index(self.m_popupMoveToSubPage)+1, self.m_popupMoveToDifferentCon)
-        self.Bind(wx.EVT_MENU, self.OnPopupMoveToDifferentCon, id=self.m_popupMoveToDifferentCon.GetId())
-
         # The created sibling con instances in this series, as (name, datesStr), set by the con-series window
         # before ShowModal; the target list for "Move to different con". Empty for sub-page dialogs.
         self.SiblingCons: list=[]

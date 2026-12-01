@@ -176,11 +176,17 @@ class GenConInstanceFrame ( wx.Dialog ):
 		self.m_popupUpdateFile = wx.MenuItem( self.m_GridPopup, wx.ID_ANY, u"Update File", wx.EmptyString, wx.ITEM_NORMAL )
 		self.m_GridPopup.Append( self.m_popupUpdateFile )
 
+		self.m_popupReplaceURL = wx.MenuItem( self.m_GridPopup, wx.ID_ANY, u"Replace URL", wx.EmptyString, wx.ITEM_NORMAL )
+		self.m_GridPopup.Append( self.m_popupReplaceURL )
+
 		self.m_popupRegenPDFHeader = wx.MenuItem( self.m_GridPopup, wx.ID_ANY, u"Regenerate PDF Header", wx.EmptyString, wx.ITEM_NORMAL )
 		self.m_GridPopup.Append( self.m_popupRegenPDFHeader )
 
 		self.m_popupOpenInBrowser = wx.MenuItem( self.m_GridPopup, wx.ID_ANY, u"Open in Browser", wx.EmptyString, wx.ITEM_NORMAL )
 		self.m_GridPopup.Append( self.m_popupOpenInBrowser )
+
+		self.m_popupViewPDF = wx.MenuItem( self.m_GridPopup, wx.ID_ANY, u"View PDF", wx.EmptyString, wx.ITEM_NORMAL )
+		self.m_GridPopup.Append( self.m_popupViewPDF )
 
 		self.m_popupOpenContainingPage = wx.MenuItem( self.m_GridPopup, wx.ID_ANY, u"Open Full Page in Browser", wx.EmptyString, wx.ITEM_NORMAL )
 		self.m_GridPopup.Append( self.m_popupOpenContainingPage )
@@ -192,6 +198,9 @@ class GenConInstanceFrame ( wx.Dialog ):
 
 		self.m_popupMoveToSubPage = wx.MenuItem( self.m_GridPopup, wx.ID_ANY, u"Move to Sub-Page...", wx.EmptyString, wx.ITEM_NORMAL )
 		self.m_GridPopup.Append( self.m_popupMoveToSubPage )
+
+		self.m_popupMoveToDifferentCon = wx.MenuItem( self.m_GridPopup, wx.ID_ANY, u"Move to different con...", wx.EmptyString, wx.ITEM_NORMAL )
+		self.m_GridPopup.Append( self.m_popupMoveToDifferentCon )
 
 		self.Bind( wx.EVT_RIGHT_DOWN, self.GenConInstanceFrameOnContextMenu )
 
@@ -220,6 +229,7 @@ class GenConInstanceFrame ( wx.Dialog ):
 		self.Bind( wx.EVT_MENU, self.OnPopupDeleteRow, id = self.m_popupDeleteRow.GetId() )
 		self.Bind( wx.EVT_MENU, self.OnPopupInsertText, id = self.m_popupInsertText.GetId() )
 		self.Bind( wx.EVT_MENU, self.OnPopupUpdateFile, id = self.m_popupUpdateFile.GetId() )
+		self.Bind( wx.EVT_MENU, self.OnPopupReplaceURL, id = self.m_popupReplaceURL.GetId() )
 		self.Bind( wx.EVT_MENU, self.OnPopupInsertLink, id = self.m_popupInsertLink.GetId() )
 		self.Bind( wx.EVT_MENU, self.OnPopupAllowEditCell, id = self.m_popupAllowEditCell.GetId() )
 		self.Bind( wx.EVT_MENU, self.OnPopupPublications, id = self.m_popupPublications.GetId() )
@@ -231,9 +241,11 @@ class GenConInstanceFrame ( wx.Dialog ):
 		self.Bind( wx.EVT_MENU, self.OnPopupBidding, id = self.m_popupBidding.GetId() )
 		self.Bind( wx.EVT_MENU, self.OnPopupRegeneratePDFHeader, id = self.m_popupRegenPDFHeader.GetId() )
 		self.Bind( wx.EVT_MENU, self.OnPopupOpenInBrowser, id = self.m_popupOpenInBrowser.GetId() )
+		self.Bind( wx.EVT_MENU, self.OnPopupViewPDF, id = self.m_popupViewPDF.GetId() )
 		self.Bind( wx.EVT_MENU, self.OnPopupOpenContainingPage, id = self.m_popupOpenContainingPage.GetId() )
 		self.Bind( wx.EVT_MENU, self.OnPopupCreateSubPage, id = self.m_popupCreateSubPage.GetId() )
 		self.Bind( wx.EVT_MENU, self.OnPopupMoveToSubPage, id = self.m_popupMoveToSubPage.GetId() )
+		self.Bind( wx.EVT_MENU, self.OnPopupMoveToDifferentCon, id = self.m_popupMoveToDifferentCon.GetId() )
 
 	def __del__( self ):
 		pass
@@ -301,6 +313,9 @@ class GenConInstanceFrame ( wx.Dialog ):
 	def OnPopupUpdateFile( self, event ):
 		event.Skip()
 
+	def OnPopupReplaceURL( self, event ):
+		event.Skip()
+
 	def OnPopupInsertLink( self, event ):
 		event.Skip()
 
@@ -334,6 +349,9 @@ class GenConInstanceFrame ( wx.Dialog ):
 	def OnPopupOpenInBrowser( self, event ):
 		event.Skip()
 
+	def OnPopupViewPDF( self, event ):
+		event.Skip()
+
 	def OnPopupOpenContainingPage( self, event ):
 		event.Skip()
 
@@ -341,6 +359,9 @@ class GenConInstanceFrame ( wx.Dialog ):
 		event.Skip()
 
 	def OnPopupMoveToSubPage( self, event ):
+		event.Skip()
+
+	def OnPopupMoveToDifferentCon( self, event ):
 		event.Skip()
 
 	def gRowGridOnContextMenu( self, event ):

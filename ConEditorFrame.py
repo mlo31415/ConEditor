@@ -229,14 +229,6 @@ class ConEditorFrame(GenConEditorFrame):
 
         self._grid.HideRowLabels()
 
-        # "Bring everything up to date" RMB item: bring the WHOLE SITE up to date -- every series, its conventions,
-        # their sub-pages and PDFs -- skipping anything already current. Added in code rather than in the generated
-        # GenConEditorFrame.py. A site-wide action, so it is always available.
-        self.m_popupBringEverythingUpToDate=wx.MenuItem(self.m_GridPopup, wx.ID_ANY, "Bring everything up to date", wx.EmptyString, wx.ITEM_NORMAL)
-        self.m_GridPopup.AppendSeparator()
-        self.m_GridPopup.Append(self.m_popupBringEverythingUpToDate)
-        self.Bind(wx.EVT_MENU, self.OnPopupBringEverythingUpToDate, id=self.m_popupBringEverythingUpToDate.GetId())
-
         # Position the window on the screen it was on before.
         # If that position is now off all connected screens (e.g. a monitor was unplugged),
         # centre on the primary display instead.

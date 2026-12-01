@@ -1366,6 +1366,48 @@
           <property name="unchecked_bitmap"></property>
           <event name="OnMenuSelection">OnPopupAllowEditCell</event>
         </object>
+        <object class="wxMenuItem" expanded="false">
+          <property name="bitmap"></property>
+          <property name="checked">0</property>
+          <property name="enabled">1</property>
+          <property name="help"></property>
+          <property name="id">wxID_ANY</property>
+          <property name="kind">wxITEM_NORMAL</property>
+          <property name="label">Update from Fancy 3</property>
+          <property name="name">m_popupUpdateFromFancy</property>
+          <property name="permission">none</property>
+          <property name="shortcut"></property>
+          <property name="unchecked_bitmap"></property>
+          <event name="OnMenuSelection">OnPopupUpdateFromFancy</event>
+        </object>
+        <object class="wxMenuItem" expanded="false">
+          <property name="bitmap"></property>
+          <property name="checked">0</property>
+          <property name="enabled">1</property>
+          <property name="help"></property>
+          <property name="id">wxID_ANY</property>
+          <property name="kind">wxITEM_NORMAL</property>
+          <property name="label">Bring up to date</property>
+          <property name="name">m_popupBringUpToDate</property>
+          <property name="permission">none</property>
+          <property name="shortcut"></property>
+          <property name="unchecked_bitmap"></property>
+          <event name="OnMenuSelection">OnPopupBringConUpToDate</event>
+        </object>
+        <object class="wxMenuItem" expanded="false">
+          <property name="bitmap"></property>
+          <property name="checked">0</property>
+          <property name="enabled">1</property>
+          <property name="help"></property>
+          <property name="id">wxID_ANY</property>
+          <property name="kind">wxITEM_NORMAL</property>
+          <property name="label">Bring whole series up to date</property>
+          <property name="name">m_popupBringSeriesUpToDate</property>
+          <property name="permission">none</property>
+          <property name="shortcut"></property>
+          <property name="unchecked_bitmap"></property>
+          <event name="OnMenuSelection">OnPopupBringSeriesUpToDate</event>
+        </object>
       </object>
     </object>
     <object class="Dialog" expanded="true">
@@ -2539,6 +2581,20 @@
           <property name="help"></property>
           <property name="id">wxID_ANY</property>
           <property name="kind">wxITEM_NORMAL</property>
+          <property name="label">Replace URL</property>
+          <property name="name">m_popupReplaceURL</property>
+          <property name="permission">none</property>
+          <property name="shortcut"></property>
+          <property name="unchecked_bitmap"></property>
+          <event name="OnMenuSelection">OnPopupReplaceURL</event>
+        </object>
+        <object class="wxMenuItem" expanded="false">
+          <property name="bitmap"></property>
+          <property name="checked">0</property>
+          <property name="enabled">1</property>
+          <property name="help"></property>
+          <property name="id">wxID_ANY</property>
+          <property name="kind">wxITEM_NORMAL</property>
           <property name="label">Regenerate PDF Header</property>
           <property name="name">m_popupRegenPDFHeader</property>
           <property name="permission">none</property>
@@ -2559,6 +2615,20 @@
           <property name="shortcut"></property>
           <property name="unchecked_bitmap"></property>
           <event name="OnMenuSelection">OnPopupOpenInBrowser</event>
+        </object>
+        <object class="wxMenuItem" expanded="false">
+          <property name="bitmap"></property>
+          <property name="checked">0</property>
+          <property name="enabled">1</property>
+          <property name="help"></property>
+          <property name="id">wxID_ANY</property>
+          <property name="kind">wxITEM_NORMAL</property>
+          <property name="label">View PDF</property>
+          <property name="name">m_popupViewPDF</property>
+          <property name="permission">none</property>
+          <property name="shortcut"></property>
+          <property name="unchecked_bitmap"></property>
+          <event name="OnMenuSelection">OnPopupViewPDF</event>
         </object>
         <object class="wxMenuItem" expanded="false">
           <property name="bitmap"></property>
@@ -2603,6 +2673,20 @@
           <property name="shortcut"></property>
           <property name="unchecked_bitmap"></property>
           <event name="OnMenuSelection">OnPopupMoveToSubPage</event>
+        </object>
+        <object class="wxMenuItem" expanded="false">
+          <property name="bitmap"></property>
+          <property name="checked">0</property>
+          <property name="enabled">1</property>
+          <property name="help"></property>
+          <property name="id">wxID_ANY</property>
+          <property name="kind">wxITEM_NORMAL</property>
+          <property name="label">Move to different con...</property>
+          <property name="name">m_popupMoveToDifferentCon</property>
+          <property name="permission">none</property>
+          <property name="shortcut"></property>
+          <property name="unchecked_bitmap"></property>
+          <event name="OnMenuSelection">OnPopupMoveToDifferentCon</event>
         </object>
       </object>
     </object>
@@ -3301,6 +3385,22 @@
           <property name="shortcut"></property>
           <property name="unchecked_bitmap"></property>
           <event name="OnMenuSelection">OnPopupRename</event>
+        </object>
+        <object class="separator" expanded="0">
+        </object>
+        <object class="wxMenuItem" expanded="false">
+          <property name="bitmap"></property>
+          <property name="checked">0</property>
+          <property name="enabled">1</property>
+          <property name="help"></property>
+          <property name="id">wxID_ANY</property>
+          <property name="kind">wxITEM_NORMAL</property>
+          <property name="label">Bring everything up to date</property>
+          <property name="name">m_popupBringEverythingUpToDate</property>
+          <property name="permission">none</property>
+          <property name="shortcut"></property>
+          <property name="unchecked_bitmap"></property>
+          <event name="OnMenuSelection">OnPopupBringEverythingUpToDate</event>
         </object>
       </object>
     </object>

@@ -237,25 +237,6 @@ class ConSeriesFrame(GenConSeriesFrame):
 
         self._grid.HideRowLabels()
 
-        # "Update from Fancy 3" RMB item: pull missing info (and whole missing cons) from this series'
-        # Fancyclopedia 3 page, and flag significant differences in the selected cells (see
-        # OnPopupUpdateFromFancy). Added in code rather than in the generated GenConSeriesFrame.py.
-        self.m_popupUpdateFromFancy=wx.MenuItem(self.m_GridPopup, wx.ID_ANY, "Update from Fancy 3", wx.EmptyString, wx.ITEM_NORMAL)
-        self.m_GridPopup.Append(self.m_popupUpdateFromFancy)
-        self.Bind(wx.EVT_MENU, self.OnPopupUpdateFromFancy, id=self.m_popupUpdateFromFancy.GetId())
-
-        # "Bring up to date" RMB item: bring the selected convention(s) fully up to date -- re-stamp any out-of-date
-        # PDF headers (and those of their sub-pages), regenerate the pages, and record the roll-up markers -- so a
-        # site-wide run can later skip them. Only out-of-date work is done, so a con already current is a no-op.
-        self.m_popupBringUpToDate=wx.MenuItem(self.m_GridPopup, wx.ID_ANY, "Bring up to date", wx.EmptyString, wx.ITEM_NORMAL)
-        self.m_GridPopup.Append(self.m_popupBringUpToDate)
-        self.Bind(wx.EVT_MENU, self.OnPopupBringConUpToDate, id=self.m_popupBringUpToDate.GetId())
-
-        # "Bring whole series up to date" RMB item: the same, applied to every created convention in this series.
-        self.m_popupBringSeriesUpToDate=wx.MenuItem(self.m_GridPopup, wx.ID_ANY, "Bring whole series up to date", wx.EmptyString, wx.ITEM_NORMAL)
-        self.m_GridPopup.Append(self.m_popupBringSeriesUpToDate)
-        self.Bind(wx.EVT_MENU, self.OnPopupBringSeriesUpToDate, id=self.m_popupBringSeriesUpToDate.GetId())
-
         # Show a tooltip over a cross-link row's Display Name/Extras cells naming the series + con it links to.
         self.gRowGrid.GetGridWindow().Bind(wx.EVT_MOTION, self.OnGridMotion)
 

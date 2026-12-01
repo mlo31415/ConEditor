@@ -204,6 +204,15 @@ class GenConSeriesFrame ( wx.Dialog ):
 		self.m_popupAllowEditCell = wx.MenuItem( self.m_GridPopup, wx.ID_ANY, u"Allow Cell Edit", wx.EmptyString, wx.ITEM_NORMAL )
 		self.m_GridPopup.Append( self.m_popupAllowEditCell )
 
+		self.m_popupUpdateFromFancy = wx.MenuItem( self.m_GridPopup, wx.ID_ANY, u"Update from Fancy 3", wx.EmptyString, wx.ITEM_NORMAL )
+		self.m_GridPopup.Append( self.m_popupUpdateFromFancy )
+
+		self.m_popupBringUpToDate = wx.MenuItem( self.m_GridPopup, wx.ID_ANY, u"Bring up to date", wx.EmptyString, wx.ITEM_NORMAL )
+		self.m_GridPopup.Append( self.m_popupBringUpToDate )
+
+		self.m_popupBringSeriesUpToDate = wx.MenuItem( self.m_GridPopup, wx.ID_ANY, u"Bring whole series up to date", wx.EmptyString, wx.ITEM_NORMAL )
+		self.m_GridPopup.Append( self.m_popupBringSeriesUpToDate )
+
 		self.Bind( wx.EVT_RIGHT_DOWN, self.GenConSeriesFrameOnContextMenu )
 
 
@@ -232,6 +241,9 @@ class GenConSeriesFrame ( wx.Dialog ):
 		self.Bind( wx.EVT_MENU, self.OnPopupDeleteConPage, id = self.m_popupDeleteConPage.GetId() )
 		self.Bind( wx.EVT_MENU, self.OnPopupRenameConInstancePage, id = self.m_popupRenameConInstancePage.GetId() )
 		self.Bind( wx.EVT_MENU, self.OnPopupAllowEditCell, id = self.m_popupAllowEditCell.GetId() )
+		self.Bind( wx.EVT_MENU, self.OnPopupUpdateFromFancy, id = self.m_popupUpdateFromFancy.GetId() )
+		self.Bind( wx.EVT_MENU, self.OnPopupBringConUpToDate, id = self.m_popupBringUpToDate.GetId() )
+		self.Bind( wx.EVT_MENU, self.OnPopupBringSeriesUpToDate, id = self.m_popupBringSeriesUpToDate.GetId() )
 		self.Bind( wx.EVT_MENU, self.OnPopupUnlink, id = self.m_popupUnlink.GetId() )
 		self.Bind( wx.EVT_MENU, self.OnPopupChangeConSeries, id = self.m_popupChangeConSeries.GetId() )
 		self.Bind( wx.EVT_MENU, self.OnPopupLinkToAnotherConInstance, id = self.m_popupLinkToOtherConventionInstance.GetId() )
@@ -304,6 +316,15 @@ class GenConSeriesFrame ( wx.Dialog ):
 		event.Skip()
 
 	def OnPopupAllowEditCell( self, event ):
+		event.Skip()
+
+	def OnPopupUpdateFromFancy( self, event ):
+		event.Skip()
+
+	def OnPopupBringConUpToDate( self, event ):
+		event.Skip()
+
+	def OnPopupBringSeriesUpToDate( self, event ):
 		event.Skip()
 
 	def OnPopupUnlink( self, event ):
