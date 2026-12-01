@@ -1512,6 +1512,11 @@ class ConSeriesFrame(GenConSeriesFrame):
             return  # Bail out if no input provided
 
         Log(f"OnPopupRenameConInstancePage(row[{irow}] to '{newname}')")
+        if self.Datasource.Rows[irow].URL == "":
+            # An unlinked row has no page and so no server folder: just rename the row (saved with the series page).
+            self.Datasource.Rows[irow].Name=newname
+            self.RefreshWindow()
+            return
         if not self.RenameConInstancePage(irow, newname):     # Updates the row name and regenerates the neighbours itself; leaves everything unchanged on failure
             return
         self._grid.RefreshWxGridFromDatasource()
