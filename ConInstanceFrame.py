@@ -1653,25 +1653,39 @@ class ConInstanceDialogClass(GenConInstanceFrame):
             wx.MessageBox("Some items could not be fully moved:\n\n"+"\n".join(failures), "Move to Sub-Page", wx.OK|wx.ICON_ERROR)
 
     # ------------------
+    # Does this row have queued (not yet uploaded) file changes?
+    def _HasPendingChanges(self, r) -> bool:
+        return any(d.Con is r for d in self.conInstanceDeltaTracker.Deltas)
+
+    # Where a row's current bytes are when it is moved elsewhere: None if they are only in the local file (a pending
+    # add or replace -- the server copy, if any, is stale), else the file's name on the server (its ORIGINAL name
+    # while a rename is still pending, since the rename has not happened on the server yet).
+    def _ServerSourceName(self, r) -> str|None:
+        deltas=[d for d in self.conInstanceDeltaTracker.Deltas if d.Con is r]
+        if any(d.Verb in ("add", "replace") for d in deltas):
+            return None
+        return next((d.Oldname.strip() for d in deltas if d.Verb == "rename" and d.Oldname.strip()), r.SiteFilename.strip())
+
+    # ------------------
     # Move one file row's bytes to the sub-page's server directory and remove the original. Handles both an
     # already-uploaded file (download from this page's dir, then delete it) and a not-yet-uploaded local add
     # (copy the local file, then cancel its pending "add"). Regenerates the PDF header/metadata for the
     # sub-page. Does NOT touch either index.html -- the caller rewrites both once. Returns True on success.
     def _MoveFileToSubPage(self, r, p_dir: str, sp_dir: str, sp_folder: str, sp_display: str) -> bool:
         fname=r.SiteFilename.strip()
-        pending=any(d.Verb == "add" and d.Con is r for d in self.conInstanceDeltaTracker.Deltas)
+        servername=self._ServerSourceName(r)
         tmp_fd, tmp_path=tempfile.mkstemp(suffix=os.path.splitext(fname)[1] or ".pdf")
         os.close(tmp_fd)
         try:
             # 1) Get the file's bytes into tmp_path.
-            if pending:
+            if servername is None:
                 if not os.path.exists(r.SourcePathname):
                     LogError(f"Move to sub-page: local file '{r.SourcePathname}' not found")
                     return False
                 shutil.copy2(r.SourcePathname, tmp_path)
             else:
-                if not FTP().GetFile(p_dir, fname, tmp_path):
-                    LogError(f"Move to sub-page: could not download '{p_dir}/{fname}'")
+                if not FTP().GetFile(p_dir, servername, tmp_path):
+                    LogError(f"Move to sub-page: could not download '{p_dir}/{servername}'")
                     return False
 
             # 2) Regenerate metadata + header for the sub-page (PDFs only).
@@ -1690,8 +1704,10 @@ class ConInstanceDialogClass(GenConInstanceFrame):
                 LogError(f"Move to sub-page: could not upload '{fname}' to '{sp_dir}'")
                 return False
 
-            # 4) Remove the original: cancel a pending add, or delete the uploaded file from this page's dir.
-            if pending:
+            # 4) Remove the original. With pending changes, Delete() drops them and queues the deletion of whatever
+            # is on the server (nothing for a pending add; the original name for a pending rename), which the
+            # re-upload of this page that follows carries out. Otherwise delete the server file now.
+            if self._HasPendingChanges(r):
                 self.conInstanceDeltaTracker.Delete(r)
             elif FTP().CWD(p_dir):
                 FTP().DeleteFile(fname)
