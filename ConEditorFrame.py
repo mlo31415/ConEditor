@@ -233,6 +233,7 @@ class ConEditorFrame(GenConEditorFrame):
         # their sub-pages and PDFs -- skipping anything already current. Added in code rather than in the generated
         # GenConEditorFrame.py. A site-wide action, so it is always available.
         self.m_popupBringEverythingUpToDate=wx.MenuItem(self.m_GridPopup, wx.ID_ANY, "Bring everything up to date", wx.EmptyString, wx.ITEM_NORMAL)
+        self.m_GridPopup.AppendSeparator()
         self.m_GridPopup.Append(self.m_popupBringEverythingUpToDate)
         self.Bind(wx.EVT_MENU, self.OnPopupBringEverythingUpToDate, id=self.m_popupBringEverythingUpToDate.GetId())
 

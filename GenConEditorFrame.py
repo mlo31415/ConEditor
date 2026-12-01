@@ -99,6 +99,8 @@ class GenConEditorFrame ( wx.Frame ):
 		self.m_popupItemPaste = wx.MenuItem( self.m_GridPopup, wx.ID_ANY, u"Paste", wx.EmptyString, wx.ITEM_NORMAL )
 		self.m_GridPopup.Append( self.m_popupItemPaste )
 
+		self.m_GridPopup.AppendSeparator()
+
 		self.m_popupItemInsertConventionSeries = wx.MenuItem( self.m_GridPopup, wx.ID_ANY, u"Insert New Convention Series", wx.EmptyString, wx.ITEM_NORMAL )
 		self.m_GridPopup.Append( self.m_popupItemInsertConventionSeries )
 

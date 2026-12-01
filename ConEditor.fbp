@@ -3238,6 +3238,8 @@
           <property name="unchecked_bitmap"></property>
           <event name="OnMenuSelection">OnPopupPaste</event>
         </object>
+        <object class="separator" expanded="0">
+        </object>
         <object class="wxMenuItem" expanded="false">
           <property name="bitmap"></property>
           <property name="checked">0</property>
