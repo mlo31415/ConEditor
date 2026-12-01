@@ -226,6 +226,11 @@ class ConSeriesFrame(GenConSeriesFrame):
 
         self._isNewSeriesPage=False     # Must be overridden after class is instantiated if needed
 
+        # Names of cons whose prev/next buttons are stale because a neighbour was unlinked or deleted from the list.
+        # They are regenerated only when the series page itself is uploaded, so the live con pages never disagree
+        # with the live series page (and closing without uploading changes nothing on the server).
+        self._navPending: set[str]=set()
+
         # Set up the grid (with a per-cell hook that tints cross-link rows so they stand out)
         self._grid: DataGrid=DataGrid(self.gRowGrid, ColorSingleCellByValue=self._TintCrossLinkRow)
         self.Datasource=ConSeries()
@@ -673,6 +678,9 @@ class ConSeriesFrame(GenConSeriesFrame):
             UpdateFTPLog.LogText("Uploaded ConSeries: "+self.Seriesname)
 
             pm.Update(f"Upload succeeded: /{self.Seriesname}/index.html")
+
+            # Now that the live series page reflects any unlinks/deletes, bring the affected neighbours' nav up to date.
+            self._RegeneratePendingNav(pm)
             # Log("UploadConSeries: About to close progress message gadget")
         # Log("UploadConSeries: Finished uploading ConSeries")
 
@@ -1211,10 +1219,9 @@ class ConSeriesFrame(GenConSeriesFrame):
     def OnPopupUnlink(self, event):
         irow=self._grid.clickedRow
         self.Datasource.Rows[irow].URL=""
-        # The con is no longer in the running order, so stitch its two former neighbours together (irow is now
-        # skipped by GetPrevNext because its URL is empty).
-        prev, nxt=self.GetPrevNext(irow)
-        self.StitchConInstanceGap(prev, nxt)
+        # The con is no longer in the running order, so its two former neighbours must point at each other (irow is
+        # now skipped by GetPrevNext because its URL is empty). That happens when the series page is uploaded.
+        self._navPending.update(n for n in self.GetPrevNext(irow) if n)
         self.RefreshWindow()
         self.UpdateNeedsSavingFlag()
 
@@ -1477,8 +1484,9 @@ class ConSeriesFrame(GenConSeriesFrame):
                           possessive+" or files from fanac.org. You must use FTP to do that.", 'Warning', wx.OK|wx.CANCEL|wx.ICON_WARNING)
         if ret == wx.OK:
             # If a real (linked, non-cross-link) con is being removed, its former neighbours were pointing at
-            # it, so stitch them together afterwards. Capture them before the rows go (prev of the block, next
-            # of the block); nothing to stitch when only unlinked/cross-link rows are removed.
+            # it, so they must be stitched together -- when the series page is uploaded. Capture them before the
+            # rows go (prev of the block, next of the block); nothing to stitch when only unlinked/cross-link rows
+            # are removed.
             realDeleted=any(self.Datasource.Rows[i].URL.strip() != "" and not self.Datasource.Rows[i].IsCrossLink
                             for i in range(top, bottom+1))
             prevcon, _=self.GetPrevNext(top)
@@ -1487,7 +1495,7 @@ class ConSeriesFrame(GenConSeriesFrame):
             self._grid.DeleteRows(top, bottom-top+1)
             self.RefreshWindow()
             if realDeleted:
-                self.StitchConInstanceGap(prevcon, nextcon)
+                self._navPending.update(n for n in (prevcon, nextcon) if n)
 
 
     #------------------
@@ -1558,6 +1566,22 @@ class ConSeriesFrame(GenConSeriesFrame):
             self.DownloadThenUploadConInstancePage(self.Seriesname, prev, nextcon=nxt or "", pm=pm)
         if nxt:
             self.DownloadThenUploadConInstancePage(self.Seriesname, nxt, prevcon=prev or "", pm=pm)
+
+    # ------------------
+    # Regenerate the prev/next buttons of the cons queued in _navPending (see OnPopupUnlink, OnPopupDeleteConPage),
+    # using the neighbours they have in the list as it stands now. A con that has since left the running order is
+    # skipped; one whose regeneration fails stays queued for the next series upload.
+    def _RegeneratePendingNav(self, pm) -> None:
+        failed=set()
+        for name in sorted(self._navPending):
+            irow=next((i for i, r in enumerate(self.Datasource.Rows) if r.Name == name and r.URL != "" and not r.IsCrossLink), None)
+            if irow is None:
+                continue
+            prev, nxt=self.GetPrevNext(irow)
+            pm.Update(f"Updating navigation of '{name}'")
+            if not self.DownloadThenUploadConInstancePage(self.Seriesname, name, prev, nxt, pm=pm):
+                failed.add(name)
+        self._navPending=failed
 
 
 
