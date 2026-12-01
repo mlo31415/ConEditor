@@ -1864,8 +1864,10 @@ class ConInstanceDialogClass(GenConInstanceFrame):
                     elif r.IsSubPageRow and r.SiteFilename.strip():
                         FTP().DeleteDir(f"{src_dir}/{r.SiteFilename.strip()}")
                     elif r.SiteFilename.strip():                    # file row
-                        if any(d.Verb in ("add", "replace") and d.Con is r for d in self.conInstanceDeltaTracker.Deltas):
-                            self.conInstanceDeltaTracker.Forget(r)  # was a pending upload -> just drop it
+                        if self._HasPendingChanges(r):
+                            # Drop the pending changes and queue deletion of the original server file, if any (none
+                            # for a pending add; the original name for a pending rename). The re-upload below does it.
+                            self.conInstanceDeltaTracker.Delete(r)
                         elif FTP().CWD(src_dir):
                             FTP().DeleteFile(r.SiteFilename.strip())
                     if r in self.Datasource.Rows:
@@ -1938,18 +1940,18 @@ class ConInstanceDialogClass(GenConInstanceFrame):
         if not fname:
             return None
         newname=self._UniqueNameInDir(fname, existing)
-        pending=any(d.Verb in ("add", "replace") and d.Con is r for d in self.conInstanceDeltaTracker.Deltas)
+        servername=self._ServerSourceName(r)
         tmp_fd, tmp_path=tempfile.mkstemp(suffix=os.path.splitext(fname)[1] or ".pdf")
         os.close(tmp_fd)
         try:
-            if pending:
+            if servername is None:
                 if not os.path.exists(r.SourcePathname):
                     LogError(f"Move to con: local file '{r.SourcePathname}' not found")
                     return None
                 shutil.copy2(r.SourcePathname, tmp_path)
             else:
-                if not FTP().GetFile(src_dir, fname, tmp_path):
-                    LogError(f"Move to con: could not download '{src_dir}/{fname}'")
+                if not FTP().GetFile(src_dir, servername, tmp_path):
+                    LogError(f"Move to con: could not download '{src_dir}/{servername}'")
                     return None
 
             if ExtensionMatches(fname, ".pdf"):
