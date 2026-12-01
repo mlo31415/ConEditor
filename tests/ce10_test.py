@@ -65,6 +65,13 @@ class FakeFTP:
 import ConInstance as CI, ConInstanceDeltaTracker as CT, ConInstanceFrame as CF, ConSeriesFrame as CS
 for mod in (CI, CT, CF, CS):
     mod.FTP=FakeFTP
+# No real progress dialog or message box: the real ones (with ProgressMessage2's timed Delay) made this test fail now and then
+class FakePM:
+    def __init__(self, *a, **k): pass
+    def Update(self, *a, **k): pass
+    def Destroy(self): pass
+CF.ProgressMessage2=FakePM; CS.ProgressMessage2=FakePM
+wx.MessageBox=lambda *a, **k: wx.OK
 f=CS.ConSeriesFrame("", "SeriesA", ["SeriesA"], show=False)
 f.Datasource.Rows=[Con(Name="Alpha", URL="index.html")]
 f.MarkAsSaved()
