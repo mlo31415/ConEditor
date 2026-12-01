@@ -1133,13 +1133,15 @@ class ConInstanceDialogClass(GenConInstanceFrame):
         row=event.GetRow()
         self._PopupInsertTextRow_RowNumber=row
 
-        self.m_popupNewsletter.Enabled=True
-        self.m_popupMiscellaneous.Enabled=True
-        self.m_popupPublications.Enabled=True
-        self.m_popupConventionReports.Enabled=True
-        self.m_popupPhotosAndVideo.Enabled=True
-        self.m_popupWSFSstuff.Enabled=True
-        self.m_popupBidding.Enabled=True
+        # The section headings insert a heading row above the clicked row, so they're offered only on a row
+        if row < self.Datasource.NumRows:
+            self.m_popupNewsletter.Enabled=True
+            self.m_popupMiscellaneous.Enabled=True
+            self.m_popupPublications.Enabled=True
+            self.m_popupConventionReports.Enabled=True
+            self.m_popupPhotosAndVideo.Enabled=True
+            self.m_popupWSFSstuff.Enabled=True
+            self.m_popupBidding.Enabled=True
 
         self.m_popupAddFiles.Enabled=True
         self.m_popupInsertText.Enabled=True
