@@ -1903,7 +1903,7 @@ class ConSeriesFrame(GenConSeriesFrame):
         if irow < self.Datasource.NumRows and self.Datasource.Rows[irow].URL is not None and self.Datasource.Rows[irow].URL != "":
             self.m_popupChangeConSeries.Enabled=True    # Enable only for rows that exist and point to a con instance
 
-        # "Bring up to date" is offered for created con pages of THIS series (not unlinked rows, not cross-links
+        # "Bring con instance up to date" is offered for created con pages of THIS series (not unlinked rows, not cross-links
         # whose files live elsewhere). The whole-series variant is a series-wide action, always available.
         if irow < self.Datasource.NumRows and self.Datasource.Rows[irow].URL == "index.html":
             self.m_popupBringUpToDate.Enabled=True
@@ -2080,7 +2080,7 @@ class ConSeriesFrame(GenConSeriesFrame):
 
 
     # ------------------
-    # RMB "Bring up to date": bring the selected convention(s) fully up to date. RMB "Bring whole series up to date"
+    # RMB "Bring con instance up to date": bring the selected convention(s) fully up to date. RMB "Bring whole series up to date"
     # does the same for every created convention in the series. Re-stamp any out-of-date PDF headers (theirs and
     # their sub-pages'), regenerate the pages, record the roll-up markers, then upload this series page. A convention
     # already current is skipped (its marker is trusted), so re-running is cheap. This is the explicit, from-the-CSP

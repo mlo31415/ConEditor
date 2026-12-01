@@ -207,7 +207,7 @@ class GenConSeriesFrame ( wx.Dialog ):
 		self.m_popupUpdateFromFancy = wx.MenuItem( self.m_GridPopup, wx.ID_ANY, u"Update from Fancy 3", wx.EmptyString, wx.ITEM_NORMAL )
 		self.m_GridPopup.Append( self.m_popupUpdateFromFancy )
 
-		self.m_popupBringUpToDate = wx.MenuItem( self.m_GridPopup, wx.ID_ANY, u"Bring up to date", wx.EmptyString, wx.ITEM_NORMAL )
+		self.m_popupBringUpToDate = wx.MenuItem( self.m_GridPopup, wx.ID_ANY, u"Bring con instance up to date", wx.EmptyString, wx.ITEM_NORMAL )
 		self.m_GridPopup.Append( self.m_popupBringUpToDate )
 
 		self.m_popupBringSeriesUpToDate = wx.MenuItem( self.m_GridPopup, wx.ID_ANY, u"Bring whole series up to date", wx.EmptyString, wx.ITEM_NORMAL )

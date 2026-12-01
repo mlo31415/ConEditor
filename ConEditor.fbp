@@ -1387,7 +1387,7 @@
           <property name="help"></property>
           <property name="id">wxID_ANY</property>
           <property name="kind">wxITEM_NORMAL</property>
-          <property name="label">Bring up to date</property>
+          <property name="label">Bring con instance up to date</property>
           <property name="name">m_popupBringUpToDate</property>
           <property name="permission">none</property>
           <property name="shortcut"></property>
