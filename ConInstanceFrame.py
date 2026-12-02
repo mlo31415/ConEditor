@@ -115,24 +115,18 @@ def _CleanTitle(display_title: str) -> str:
 
 
 #####################################################################################
-# Background tint marking the row a drag-and-drop would insert above / push down (see _UpdateDragHighlight).
+# Background tint marking the row a row drag would insert above / push down (see _UpdateDragHighlight).
 _DRAG_HIGHLIGHT_COLOR=wx.Colour(198, 224, 255)   # light blue, distinct from the grid's pink/decoration colors
 _ROW_DRAG_THRESHOLD=5   # pixels of vertical movement before a press-inside-a-selection becomes a row drag
 
 
-# Bridges files dragged from a file-explorer window onto the con-instance grid to the frame's drop handler.
-class _GridFileDropTarget(wx.FileDropTarget):
+# Bridges files dragged from a file-explorer window onto the con-instance window to the frame's drop handler.
+class _FrameFileDropTarget(wx.FileDropTarget):
     def __init__(self, frame):
         super().__init__()
         self._frame=frame
     def OnDropFiles(self, x: int, y: int, filenames: list[str]) -> bool:
-        return self._frame._OnFilesDropped(x, y, filenames)
-    def OnDragOver(self, x: int, y: int, defResult):
-        # Fired continuously during the drag: tint the row the files would be inserted above (it gets pushed down).
-        self._frame._UpdateDragHighlight(x, y)
-        return defResult
-    def OnLeave(self):
-        self._frame._ClearDragHighlight()
+        return self._frame._OnFilesDropped(filenames)
 
 
 # Whatever the user pasted as a link -- a plain URL, one missing its "https://" ("www.x.org/...",
@@ -217,12 +211,13 @@ class ConInstanceDialogClass(GenConInstanceFrame):
 
         self._grid.HideRowLabels()
 
-        # Accept PDF/image files dragged in from a file-explorer window: they are added exactly like "Add
-        # Files", inserted just above the row nearest the drop point (see _OnFilesDropped). Keep a reference
-        # to the drop target so the Python object isn't garbage-collected out from under the C++ side.
-        self._fileDropTarget=_GridFileDropTarget(self)
-        self.gRowGrid.GetGridWindow().SetDropTarget(self._fileDropTarget)
-        self._dragHighlightRow=None     # the grid row currently tinted to show a drag-drop target, or None
+        # Accept PDF/image files dragged in from a file-explorer window and dropped anywhere on the window: they
+        # are added exactly like "Add Files", appended at the bottom (see _OnFilesDropped). The target is on the
+        # frame, so a drop over any child (grid, fields, buttons) reaches it. Keep a reference to the drop target
+        # so the Python object isn't garbage-collected out from under the C++ side.
+        self._fileDropTarget=_FrameFileDropTarget(self)
+        self.SetDropTarget(self._fileDropTarget)
+        self._dragHighlightRow=None     # the grid row currently tinted to show a row-drag target, or None
 
         # Drag rows up/down to reorder them (alongside the arrow-key reorder). Two entry points: a drag that
         # starts on an UNSELECTED row fires EVT_GRID_CELL_BEGIN_DRAG (EnableDragCell) and moves that one row;
@@ -486,15 +481,13 @@ class ConInstanceDialogClass(GenConInstanceFrame):
         return dname
 
     # ----------------------------------------------
-    # A file (or files) was dragged from a file-explorer window onto the grid. Add the PDF/image files
-    # exactly as "Add Files" does, inserting them just ABOVE the row nearest the drop point (which pushes that
-    # row and everything below it down; appended at the end when dropped past the last row / empty grid).
+    # A file (or files) was dragged from a file-explorer window onto the window. Add the PDF/image files
+    # exactly as "Add Files" does, appending them as new rows at the bottom, in the order dropped.
     # Non-file or unsupported items are skipped. Returns True if anything was added.
     _DROP_EXTS=(".pdf", ".jpg", ".jpeg", ".png", ".gif")
 
-    def _OnFilesDropped(self, x: int, y: int, filenames: list[str]) -> bool:
+    def _OnFilesDropped(self, filenames: list[str]) -> bool:
         try:
-            self._ClearDragHighlight()      # remove the hover tint before the insert renumbers the rows
             accepted=[f for f in filenames if os.path.isfile(f) and os.path.splitext(f)[1].lower() in self._DROP_EXTS]
             skipped=[f for f in filenames if f not in accepted]
             if not accepted:
@@ -503,14 +496,7 @@ class ConInstanceDialogClass(GenConInstanceFrame):
                                   "Nothing added", wx.OK | wx.ICON_INFORMATION)
                 return False
 
-            # Insert just ABOVE the row nearest the drop point (the drop row and everything below it get pushed
-            # down). YToRow() returns wx.NOT_FOUND when the drop is past the last row (or the grid is empty) ->
-            # append at the end (the first line when empty).
-            _, uy=self.gRowGrid.CalcUnscrolledPosition(x, y)
-            row=self.gRowGrid.YToRow(uy)
-            insertAt=self.Datasource.NumRows if row == wx.NOT_FOUND else min(row, self.Datasource.NumRows)
-
-            for i, path in enumerate(accepted):
+            for path in accepted:
                 conf=ConInstanceRow()
                 conf.SourceFilename=os.path.basename(path)
                 conf.SourcePathname=path
@@ -522,7 +508,7 @@ class ConInstanceDialogClass(GenConInstanceFrame):
                 conf.SiteFilename=dname
                 conf.DisplayTitle=dname
                 self.conInstanceDeltaTracker.Add(conf)
-                self.Datasource.Rows.insert(insertAt+i, conf)
+                self.Datasource.Rows.append(conf)
 
             self.RefreshWindow()
             self.gRowGrid.ForceRefresh()
@@ -536,7 +522,7 @@ class ConInstanceDialogClass(GenConInstanceFrame):
             return False
 
     # ----------------------------------------------
-    # During a file drag over the grid, tint the row the files would be inserted ABOVE (it and everything below
+    # During a row drag, tint the row the dragged rows would be inserted ABOVE (it and everything below
     # get pushed down) so the user sees the target.
     # Only repaints when the hovered row changes (OnDragOver fires continuously). Cosmetic only -- it touches
     # cell background color, never data; _ClearDragHighlight restores the row's proper colors.
