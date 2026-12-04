@@ -178,7 +178,10 @@ class ConInstanceRow(GridDataRowClass):
         return self._sitefilename
     @SiteFilename.setter
     def SiteFilename(self, val: str) -> None:      
-        self._sitefilename=RemoveAccents(val)
+        # Strip: the FTP server drops a leading space from a STOR/RNTO name, so a name kept with one
+        # produces a link (%20Name.pdf) to a file that does not exist. Stripping here also repairs such a
+        # name when an old page is downloaded, so the next upload writes the corrected link.
+        self._sitefilename=RemoveAccents(val).strip()
 
 
     # Size is in MB
