@@ -126,7 +126,7 @@ class _FrameFileDropTarget(wx.FileDropTarget):
         super().__init__()
         self._frame=frame
     def OnDropFiles(self, x: int, y: int, filenames: list[str]) -> bool:
-        return self._frame._OnFilesDropped(filenames)
+        return self._frame._OnFilesDropped(filenames, x, y)
 
 
 # Whatever the user pasted as a link -- a plain URL, one missing its "https://" ("www.x.org/...",
@@ -212,7 +212,8 @@ class ConInstanceDialogClass(GenConInstanceFrame):
         self._grid.HideRowLabels()
 
         # Accept PDF/image files dragged in from a file-explorer window and dropped anywhere on the window: they
-        # are added exactly like "Add Files", appended at the bottom (see _OnFilesDropped). The target is on the
+        # are added exactly like "Add Files", just below the row dropped on, or at the bottom when dropped
+        # anywhere else (see _OnFilesDropped). The target is on the
         # frame, so a drop over any child (grid, fields, buttons) reaches it. Keep a reference to the drop target
         # so the Python object isn't garbage-collected out from under the C++ side.
         self._fileDropTarget=_FrameFileDropTarget(self)
@@ -482,11 +483,28 @@ class ConInstanceDialogClass(GenConInstanceFrame):
 
     # ----------------------------------------------
     # A file (or files) was dragged from a file-explorer window onto the window. Add the PDF/image files
-    # exactly as "Add Files" does, appending them as new rows at the bottom, in the order dropped.
+    # exactly as "Add Files" does, as new rows in the order dropped: just below the row dropped on, or at the
+    # bottom if dropped anywhere else (x, y are frame client coordinates; None means "at the bottom").
     # Non-file or unsupported items are skipped. Returns True if anything was added.
     _DROP_EXTS=(".pdf", ".jpg", ".jpeg", ".png", ".gif")
 
-    def _OnFilesDropped(self, filenames: list[str]) -> bool:
+    # The row index dropped files are inserted at: just below the grid row under frame point (x, y), or the end
+    # of the list when the point is not over a row (below the last row, or off the grid altogether).
+    def _FileDropInsertIndex(self, x: int|None, y: int|None) -> int:
+        end=self.Datasource.NumRows
+        if x is None or y is None:
+            return end
+        gw=self.gRowGrid.GetGridWindow()
+        pt=gw.ScreenToClient(self.ClientToScreen(wx.Point(x, y)))
+        if not wx.Rect(gw.GetClientSize()).Contains(pt):
+            return end
+        _, uy=self.gRowGrid.CalcUnscrolledPosition(pt.x, pt.y)
+        row=self.gRowGrid.YToRow(uy)
+        if row == wx.NOT_FOUND or not 0 <= row < end:
+            return end
+        return row+1
+
+    def _OnFilesDropped(self, filenames: list[str], x: int|None=None, y: int|None=None) -> bool:
         try:
             accepted=[f for f in filenames if os.path.isfile(f) and os.path.splitext(f)[1].lower() in self._DROP_EXTS]
             skipped=[f for f in filenames if f not in accepted]
@@ -496,6 +514,7 @@ class ConInstanceDialogClass(GenConInstanceFrame):
                                   "Nothing added", wx.OK | wx.ICON_INFORMATION)
                 return False
 
+            ins=self._FileDropInsertIndex(x, y)
             for path in accepted:
                 conf=ConInstanceRow()
                 conf.SourceFilename=os.path.basename(path)
@@ -508,7 +527,8 @@ class ConInstanceDialogClass(GenConInstanceFrame):
                 conf.SiteFilename=dname
                 conf.DisplayTitle=dname
                 self.conInstanceDeltaTracker.Add(conf)
-                self.Datasource.Rows.append(conf)
+                self.Datasource.Rows.insert(ins, conf)
+                ins+=1
 
             self.RefreshWindow()
             self.gRowGrid.ForceRefresh()

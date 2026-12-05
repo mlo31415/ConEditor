@@ -1,5 +1,5 @@
-# Con instance page drag-and-drop: files dropped anywhere on the window are appended as new rows at the
-# bottom, in the order dropped; unsupported items are skipped. In-memory fake server; no network, no real window.
+# Con instance page drag-and-drop: files dropped on a row are inserted just below it; dropped anywhere else
+# they are appended at the bottom; either way in the order dropped. Unsupported items are skipped. In-memory fake server; no network, no real window.
 import os, sys, re, tempfile
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 os.chdir(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -103,5 +103,45 @@ boxes.clear()
 ok=d._OnFilesDropped([txt])
 Check("an all-unsupported drop adds nothing", ok is False and len(d.Datasource.Rows) == 6)
 Check("and says so", any("None of the dropped items" in b for b in boxes))
+
+# ================= 5: a drop ON a row inserts just below that row =================
+# Frame client coordinates of the middle of grid row `row` (the drop target is on the frame).
+d.SetSize(900, 700); d.Layout()
+def FramePointOfRow(row):
+    d.RefreshWindow()
+    rect=d.gRowGrid.CellToRect(row, 0)
+    sx, sy=d.gRowGrid.CalcScrolledPosition(rect.x+rect.width//2, rect.y+rect.height//2)
+    gw=d.gRowGrid.GetGridWindow()
+    p=d.ScreenToClient(gw.ClientToScreen(wx.Point(sx, sy)))
+    return p.x, p.y
+names=[r.SourcePathname or r.SiteFilename for r in d.Datasource.Rows]   # One, Two, Beta, Photo, Gamma, Delta
+pdfE=MakePdf("Epsilon.pdf", 1); pdfF=MakePdf("Zeta.pdf", 1)
+x, y=FramePointOfRow(0)
+ok=d._OnFilesDropped([pdfE, pdfF], x, y)
+rows=d.Datasource.Rows
+Check("drop on row 0 reports success", ok is True and len(rows) == 8)
+Check("dropped files land just below row 0, in drop order", rows[0] is r0 and [r.SourcePathname for r in rows[1:3]] == [pdfE, pdfF])
+Check("the rows that were below are pushed down, in order", [r.SourcePathname or r.SiteFilename for r in rows[3:]] == names[1:])
+
+pdfG=MakePdf("Eta.pdf", 1)
+x, y=FramePointOfRow(len(d.Datasource.Rows)-1)
+d._OnFilesDropped([pdfG], x, y)
+Check("a drop on the last row lands at the bottom", d.Datasource.Rows[-1].SourcePathname == pdfG)
+
+pdfH=MakePdf("Theta.pdf", 1)
+x, y=FramePointOfRow(3)
+d._OnFilesDropped([pdfH], x, y)
+Check("a drop on a middle row lands just below it", d.Datasource.Rows[4].SourcePathname == pdfH)
+
+pdfI=MakePdf("Iota.pdf", 1)
+gw=d.gRowGrid.GetGridWindow()
+below=d.ScreenToClient(gw.ClientToScreen(wx.Point(10, gw.GetClientSize().height-2)))
+n=len(d.Datasource.Rows)
+d._OnFilesDropped([pdfI], below.x, below.y)
+Check("a drop below the last row (empty grid area) lands at the bottom", d.Datasource.Rows[-1].SourcePathname == pdfI and len(d.Datasource.Rows) == n+1)
+
+pdfJ=MakePdf("Kappa.pdf", 1)
+d._OnFilesDropped([pdfJ], 1, 1)      # top-left corner of the frame: not over the grid
+Check("a drop off the grid lands at the bottom", d.Datasource.Rows[-1].SourcePathname == pdfJ)
 
 print("\nALL PASS" if all(results) else "\nSOME FAILED", f"({sum(results)} of {len(results)})")
