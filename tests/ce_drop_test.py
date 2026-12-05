@@ -21,6 +21,10 @@ class FakeFTP:
         self.SetDirectory(directory); return FakeFTP.files.get(self._Abs(fname))
     def PutFileAsString(self, directory, fname, s, create=False):
         FakeFTP.files[Norm(self._Abs(directory if directory else "/")+"/"+fname)]=s; return True
+    def PutFile(self, pathname, toname, progress=None):
+        with open(pathname, "rb") as f:
+            FakeFTP.files[self._Abs(toname)]=f.read()
+        return True
     def BackupServerFile(self, p): return True
     def MKD(self, p): return True
     def AppendString(self, f, s): return True
@@ -164,5 +168,23 @@ pdfK=MakePdf("Lambda.pdf", 1)
 dt.OnDropFiles(x, y, [pdfK])
 Check("dropping clears the tint and inserts below the tinted row",
       d._dragHighlightRow is None and not any(Tinted(r) for r in range(len(d.Datasource.Rows))) and d.Datasource.Rows[2].SourcePathname == pdfK)
+
+# ================= 7: Excel files can be dropped, uploaded unchanged, and listed =================
+xlsx=MakeFile("Members List.xlsx"); xls=MakeFile("Budget.xls")
+n=len(d.Datasource.Rows)
+boxes.clear()
+ok=d._OnFilesDropped([xlsx, xls])
+rows=d.Datasource.Rows
+Check("Excel files (.xlsx, .xls) are accepted by drag-and-drop", ok is True and len(rows) == n+2 and not boxes)
+xr=rows[-2]
+Check("an Excel row has no page count and is not marked for a PDF header", xr.Pages == 0 and xr.HeaderVersion == 0)
+FakeFTP.cwd="/SeriesA/Alpha"
+d._UploadPdfWithHeaderAndMetadata(xlsx, xr.SiteFilename, {})
+Check("an Excel file is uploaded byte-for-byte (no PDF processing)", FakeFTP.files.get("/SeriesA/Alpha/Members List.xlsx") == b"x"*100)
+ci=CI.ConInstance("/SeriesA", "SeriesA", "Alpha"); ci.ConInstanceRows=[xr]
+assert ci.Upload("Alpha")
+page=FakeFTP.files["/SeriesA/Alpha/index.html"]
+Check("the page links the Excel file without #view=Fit", 'href="Members%20List.xlsx"' in page)
+Check("the link text drops the .xlsx extension", ">Members List</a>" in page)
 
 print("\nALL PASS" if all(results) else "\nSOME FAILED", f"({sum(results)} of {len(results)})")

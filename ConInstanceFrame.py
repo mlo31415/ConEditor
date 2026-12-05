@@ -217,7 +217,7 @@ class ConInstanceDialogClass(GenConInstanceFrame):
 
         self._grid.HideRowLabels()
 
-        # Accept PDF/image files dragged in from a file-explorer window and dropped anywhere on the window: they
+        # Accept PDF/image/Excel files dragged in from a file-explorer window and dropped anywhere on the window: they
         # are added exactly like "Add Files", just below the row dropped on, or at the bottom when dropped
         # anywhere else (see _OnFilesDropped). The target is on the
         # frame, so a drop over any child (grid, fields, buttons) reaches it. Keep a reference to the drop target
@@ -488,11 +488,11 @@ class ConInstanceDialogClass(GenConInstanceFrame):
         return dname
 
     # ----------------------------------------------
-    # A file (or files) was dragged from a file-explorer window onto the window. Add the PDF/image files
+    # A file (or files) was dragged from a file-explorer window onto the window. Add the PDF/image/Excel files
     # exactly as "Add Files" does, as new rows in the order dropped: just below the row dropped on, or at the
     # bottom if dropped anywhere else (x, y are frame client coordinates; None means "at the bottom").
     # Non-file or unsupported items are skipped. Returns True if anything was added.
-    _DROP_EXTS=(".pdf", ".jpg", ".jpeg", ".png", ".gif")
+    _DROP_EXTS=(".pdf", ".jpg", ".jpeg", ".png", ".gif", ".xlsx", ".xls")
 
     # The row index dropped files are inserted at: just below the grid row under frame point (x, y), or the end
     # of the list when the point is not over a row (below the last row, or off the grid altogether).
@@ -516,7 +516,7 @@ class ConInstanceDialogClass(GenConInstanceFrame):
             skipped=[f for f in filenames if f not in accepted]
             if not accepted:
                 if filenames:
-                    wx.MessageBox("None of the dropped items is a file ConEditor can add (PDF, JPG, PNG, GIF).",
+                    wx.MessageBox("None of the dropped items is a file ConEditor can add (PDF, JPG, PNG, GIF, Excel).",
                                   "Nothing added", wx.OK | wx.ICON_INFORMATION)
                 return False
 

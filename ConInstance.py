@@ -651,7 +651,7 @@ class ConInstance:
             else:
                 s=row.DisplayTitle
                 parts=os.path.splitext(row.DisplayTitle)
-                if parts[1].lower() in [".pdf", ".jpg", ".png", ".doc", ".docx"]:
+                if parts[1].lower() in [".pdf", ".jpg", ".png", ".doc", ".docx", ".xlsx", ".xls"]:
                     s=parts[0]
                 # Hidden marker: the header version this PDF was last stamped to (so a later run can tell it's
                 # already current without downloading the file). Invisible; only emitted when known.
