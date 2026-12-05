@@ -144,4 +144,25 @@ pdfJ=MakePdf("Kappa.pdf", 1)
 d._OnFilesDropped([pdfJ], 1, 1)      # top-left corner of the frame: not over the grid
 Check("a drop off the grid lands at the bottom", d.Datasource.Rows[-1].SourcePathname == pdfJ)
 
+# ================= 6: while dragging files, the row they would land below is tinted =================
+dt=d.GetDropTarget()
+last=len(d.Datasource.Rows)-1
+def Tinted(row): return d.gRowGrid.GetCellBackgroundColour(row, 0) == CF._DRAG_HIGHLIGHT_COLOR
+x, y=FramePointOfRow(2)
+Check("drag-over returns the suggested result", dt.OnDragOver(x, y, wx.DragCopy) == wx.DragCopy)
+Check("hovering row 2 tints row 2 (files land below it)", d._dragHighlightRow == 2 and Tinted(2))
+x, y=FramePointOfRow(5)
+dt.OnDragOver(x, y, wx.DragCopy)
+Check("moving to row 5 moves the tint", d._dragHighlightRow == 5 and Tinted(5) and not Tinted(2))
+dt.OnDragOver(1, 1, wx.DragCopy)
+Check("hovering off the grid tints the last row (files would be appended)", d._dragHighlightRow == last and Tinted(last))
+dt.OnLeave()
+Check("leaving the window clears the tint", d._dragHighlightRow is None and not Tinted(last))
+x, y=FramePointOfRow(1)
+dt.OnDragOver(x, y, wx.DragCopy)
+pdfK=MakePdf("Lambda.pdf", 1)
+dt.OnDropFiles(x, y, [pdfK])
+Check("dropping clears the tint and inserts below the tinted row",
+      d._dragHighlightRow is None and not any(Tinted(r) for r in range(len(d.Datasource.Rows))) and d.Datasource.Rows[2].SourcePathname == pdfK)
+
 print("\nALL PASS" if all(results) else "\nSOME FAILED", f"({sum(results)} of {len(results)})")

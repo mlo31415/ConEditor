@@ -125,7 +125,13 @@ class _FrameFileDropTarget(wx.FileDropTarget):
     def __init__(self, frame):
         super().__init__()
         self._frame=frame
+    def OnDragOver(self, x: int, y: int, defResult: int) -> int:
+        self._frame._OnFileDragOver(x, y)
+        return defResult
+    def OnLeave(self) -> None:
+        self._frame._ClearDragHighlight()
     def OnDropFiles(self, x: int, y: int, filenames: list[str]) -> bool:
+        self._frame._ClearDragHighlight()
         return self._frame._OnFilesDropped(filenames, x, y)
 
 
@@ -552,16 +558,28 @@ class ConInstanceDialogClass(GenConInstanceFrame):
             row=self.gRowGrid.YToRow(uy)
             if row == wx.NOT_FOUND:                  # past the last row -> the files land below the last row
                 row=self.Datasource.NumRows-1
-            if row == self._dragHighlightRow:
-                return
-            self._ClearDragHighlight()               # reset the previously-tinted row
-            if 0 <= row < self.Datasource.NumRows:
-                for col in range(self.gRowGrid.GetNumberCols()):
-                    self._grid.SetCellBackgroundColor(row, col, _DRAG_HIGHLIGHT_COLOR)
-                self.gRowGrid.ForceRefresh()
-                self._dragHighlightRow=row
+            self._SetDragHighlightRow(row)
         except Exception:
             pass    # a hover hint is never worth disrupting the drag
+
+    # While files are dragged in from Explorer, tint the row they would land just BELOW (the last row when
+    # they would be appended). x, y are frame client coordinates.
+    def _OnFileDragOver(self, x: int, y: int) -> None:
+        try:
+            self._SetDragHighlightRow(self._FileDropInsertIndex(x, y)-1)
+        except Exception:
+            pass    # a hover hint is never worth disrupting the drag
+
+    # Tint grid row `row` as the drag target (a row outside the grid just clears the tint).
+    def _SetDragHighlightRow(self, row: int) -> None:
+        if row == self._dragHighlightRow:
+            return
+        self._ClearDragHighlight()               # reset the previously-tinted row
+        if 0 <= row < self.Datasource.NumRows:
+            for col in range(self.gRowGrid.GetNumberCols()):
+                self._grid.SetCellBackgroundColor(row, col, _DRAG_HIGHLIGHT_COLOR)
+            self.gRowGrid.ForceRefresh()
+            self._dragHighlightRow=row
 
     # ----------------------------------------------
     # Remove the drag hover tint, restoring the row's normal colors.
