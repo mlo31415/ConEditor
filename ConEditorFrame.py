@@ -27,6 +27,7 @@ def main():
     print("Starting main()")
     # Start the GUI and run the event loop
     LogOpen("Log -- ConEditor.txt", "Log (Errors) -- ConEditor.txt")
+    LogSetTimestamping(True)    # From the start, so a slow startup step shows up as a gap in the log
 
     if not os.path.exists("FTP Credentials.json"):
         msg=f"Unable to find file 'FTP Credentials.json' file.  Expected to find it in {os.getcwd()}"
@@ -36,6 +37,7 @@ def main():
 
     f=FTP()
 
+    Log("Startup: opening FTP connection")
     if not f.OpenConnection("FTP Credentials.json"):
         MessageBox("Unable to open connection to FTP server fanac.org", ignoredebugger=True)
         Log("Main: OpenConnection('FTP Credentials.json' failed")
@@ -43,6 +45,7 @@ def main():
 
     # Attempt to download the version from the website and confirm that this executable is capable
     conEditorVersion=2
+    Log("Startup: connected; downloading version")
     v=FTP().GetAsString("version")
     if v is None or len(v) == 0:
         Log("Main: GetAsString('version' failed")
@@ -50,7 +53,6 @@ def main():
         exit(0)
 
     Log("CWD="+os.getcwd())
-    LogSetTimestamping(True)
 
     vi=Int(v)
     if vi > conEditorVersion:
@@ -72,7 +74,9 @@ def main():
 
     UpdateFTPLog.Init("/updatelog.txt")
 
+    Log("Startup: appending to /updatelog.txt")
     UpdateFTPLog.LogText("-----------------------------------------------------------------------\nConEditor starting.")
+    Log("Startup: creating main window")
     LogFlush()
 
     app=wx.App(False)
@@ -236,6 +240,7 @@ class ConEditorFrame(GenConEditorFrame):
 
         self.DownloadMainConlist()
         self.MarkAsSaved()
+        Log("Startup: showing main window", Flush=True)
         self.Show()
 
 
