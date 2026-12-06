@@ -941,20 +941,27 @@ class ConInstanceDialogClass(GenConInstanceFrame):
         os.close(tmp_fd)
         shutil.copy2(src_path, tmp_path)
         try:
-            AddStdMetadata(tmp_path, **metadata)
-            if add_header:
-                try:
-                    AddPdfPageHeader(tmp_path, header_format, header_items, logo=_g_headerLogo)
-                except Exception as e:
-                    msg=f"Failed to add page header to '{site_name}':\n{e}"
-                    LogError(msg)
-                    wx.MessageBox(msg, "Page Header Error", wx.OK|wx.ICON_WARNING)
+            self._StampPdf(tmp_path, site_name, metadata, add_header, header_format, header_items)
             return FTP().PutFile(tmp_path, site_name)
         finally:
             try:
                 os.remove(tmp_path)
             except Exception as e:
                 Log(f"Could not delete temp file '{tmp_path}': {e}", isError=True)
+
+
+    # Apply the metadata and (optionally) the page header, in place, to a COPY of a PDF that is about to be
+    # uploaded. Shared by the upload and by View PDF's preview of a not-yet-uploaded file, so the preview
+    # shows exactly what the upload will send.
+    def _StampPdf(self, path: str, site_name: str, metadata: dict, add_header: bool, header_format: str, header_items: list|None) -> None:
+        AddStdMetadata(path, **metadata)
+        if add_header:
+            try:
+                AddPdfPageHeader(path, header_format, header_items, logo=_g_headerLogo)
+            except Exception as e:
+                msg=f"Failed to add page header to '{site_name}':\n{e}"
+                LogError(msg)
+                wx.MessageBox(msg, "Page Header Error", wx.OK|wx.ICON_WARNING)
 
 
     # Carry out the queued file operations (adds, renames, deletes, replacements). Returns True only if all of
@@ -1376,8 +1383,9 @@ class ConInstanceDialogClass(GenConInstanceFrame):
 
     # ------------------
     # Download a PDF file row's file and open it in the system default PDF application. A not-yet-uploaded row
-    # already has its PDF locally (just opened directly); any other PDF row is downloaded from the server to a
-    # temp file first.
+    # is shown as the upload will send it: a temp copy of its local PDF with the metadata and page header
+    # applied (the local file itself is untouched). Any other PDF row is downloaded from the server to a temp
+    # file first.
     def OnPopupViewPDF(self, event):
         row=self._grid.clickedRow
         if row < 0 or row >= self.Datasource.NumRows:
@@ -1387,14 +1395,30 @@ class ConInstanceDialogClass(GenConInstanceFrame):
             return
 
         fname=r.SiteFilename.strip()
+        # Name the temp file after the real file (minus any characters illegal in a Windows filename) so the
+        # PDF viewer shows a sensible title.
+        localpath=os.path.join(tempfile.mkdtemp(), re.sub(r'[<>:"/\\|?*]', "_", fname))
         pending=any(d.Verb in ("add", "replace") and d.Con is r for d in self.conInstanceDeltaTracker.Deltas)
         if pending and r.SourcePathname and os.path.exists(r.SourcePathname):
-            localpath=r.SourcePathname
+            try:
+                import fitz as _fitz_check  # noqa: F401
+                add_header=True
+            except ImportError:
+                add_header=False        # (the upload warns about this; a preview just goes without the header)
+            # Exactly what UploadConInstanceFiles() does for an add or replace
+            CleanTitle=_CleanTitle(r.DisplayTitle)
+            metadata=self._BuildMetadata(CleanTitle, self._IsInNewsletterSection(r))
+            header_format, header_items=self._BuildPageHeader(CleanTitle)
+            with ModalDialogManager(ProgressMessage2, f"Preparing {fname} as it will be uploaded", parent=self) as pm:
+                try:
+                    shutil.copy2(r.SourcePathname, localpath)
+                    self._StampPdf(localpath, fname, metadata, add_header, header_format, header_items)
+                except Exception as e:
+                    LogError(f"View PDF: could not prepare '{r.SourcePathname}': {e}")
+                    wx.MessageBox(f"Could not prepare '{fname}' for viewing:\n{e}", "View PDF", wx.OK|wx.ICON_ERROR)
+                    return
         else:
             serverdir=f"{self._FTPbasedir}/{self.Conname}"   # the row's full server dir (handles sub-pages too)
-            # Name the temp file after the real file (minus any characters illegal in a Windows filename) so the
-            # PDF viewer shows a sensible title.
-            localpath=os.path.join(tempfile.mkdtemp(), re.sub(r'[<>:"/\\|?*]', "_", fname))
             with ModalDialogManager(ProgressMessage2, f"Downloading {fname}", parent=self) as pm:
                 if not FTP().GetFile(serverdir, fname, localpath):
                     LogError(f"View PDF: could not download '{serverdir}/{fname}'")
