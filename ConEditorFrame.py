@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import time
+g_importStart=time.perf_counter()     # Lets main() log how long the module imports took (a cold disk cache can make them slow)
+
 import os
 import re
 import wx
@@ -28,6 +31,7 @@ def main():
     # Start the GUI and run the event loop
     LogOpen("Log -- ConEditor.txt", "Log (Errors) -- ConEditor.txt")
     LogSetTimestamping(True)    # From the start, so a slow startup step shows up as a gap in the log
+    Log(f"Startup: imports took {time.perf_counter()-g_importStart:.1f}s")
 
     if not os.path.exists("FTP Credentials.json"):
         msg=f"Unable to find file 'FTP Credentials.json' file.  Expected to find it in {os.getcwd()}"
