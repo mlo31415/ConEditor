@@ -399,15 +399,18 @@ class ConInstance:
         # con name containing '&' or "'" drifts and its re-generated button URL (quote()d on upload) breaks.
         # The "no neighbour" placeholder is written as a plain "first"/"last" (older pages used "(first)"/
         # "(last)"); treat all those forms as empty so they are not mistaken for a real con name.
+        # Newer buttons also carry a <span class="navarrow"> arrow beside the name; drop it first.
         pbutton, _=FindBracketedText2(body, "fanac-prevCon")
         if pbutton != "":
             pbutton,_=FindBracketedText2(pbutton, "button")
+            pbutton=re.sub(r'<span class="navarrow"[^>]*>.*?</span>', "", pbutton)
             pbutton=_UnescapeUntilStable(pbutton).strip()
             if pbutton not in ("", "first", "(first)"):
                 self.PrevConInstanceName=pbutton
         nbutton, _=FindBracketedText2(body, "fanac-nextCon")
         if nbutton != "":
             nbutton,_=FindBracketedText2(nbutton, "button")
+            nbutton=re.sub(r'<span class="navarrow"[^>]*>.*?</span>', "", nbutton)
             nbutton=_UnescapeUntilStable(nbutton).strip()
             if nbutton not in ("", "last", "(last)"):
                 self.NextConInstanceName=nbutton
@@ -684,7 +687,13 @@ class ConInstance:
                 # special character would otherwise terminate the single-quoted JS string and kill the
                 # button. Double-quote the onclick attribute so the result is valid HTML.
                 url=f"https://www.fanac.org/conpubs/{quote(series, safe='')}/{quote(URLname, safe='')}/index.html"
-                button_html=f"<button onclick=\"window.location.href='{url}'\">{html.escape(URLname)}</button>"
+                # The arrow sits in its own <span class="navarrow"> so that reading the page back can strip it
+                # off and recover the bare con name: "Boskone 3 «" for prev and "» Boskone 5" for next.
+                if "prev" in target:
+                    label=f'{html.escape(URLname)} <span class="navarrow" style="font-size:150%">&laquo;</span>'
+                else:
+                    label=f'<span class="navarrow" style="font-size:150%">&raquo;</span> {html.escape(URLname)}'
+                button_html=f"<button onclick=\"window.location.href='{url}'\">{label}</button>"
 
             return SubstituteHTML(file, target, button_html)
 
