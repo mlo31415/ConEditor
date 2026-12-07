@@ -21,6 +21,7 @@ from Settings import Settings
 from Log import Log, LogError
 from HelpersPackage import WikiPagenameToWikiUrlname, ExtensionMatches, RemoveAccents, PyiResourcePath
 from PDFHelpers import GetPdfPageCount, AddStdMetadata, AddPdfPageHeader
+from PdfPagePicker import PdfPagePickerDialog, DEFAULT_START_URL
 from WxHelpers import OnCloseHandling3, ModalDialogManager, ProgressMessage2, MessageBoxInput, SetWindowIcon
 
 
@@ -1226,6 +1227,7 @@ class ConInstanceDialogClass(GenConInstanceFrame):
         self.m_popupReplaceURL.Enabled=(row < self.Datasource.NumRows
                                         and not self.Datasource.Rows[row].IsTextRow
                                         and not self.Datasource.Rows[row].IsSubPageRow)
+        self.m_popupLinkToPdfPage.Enabled=self.m_popupReplaceURL.Enabled   # the same rows: it's Replace URL by browsing
 
         # "View PDF" downloads a PDF file row and opens it in the default PDF app -- only for actual PDF files.
         self.m_popupViewPDF.Enabled=(row < self.Datasource.NumRows
@@ -1488,6 +1490,7 @@ class ConInstanceDialogClass(GenConInstanceFrame):
         self.m_popupInsertLink.Enabled=False
         self.m_popupUpdateFile.Enabled=False
         self.m_popupReplaceURL.Enabled=False
+        self.m_popupLinkToPdfPage.Enabled=False
         self.m_popupViewPDF.Enabled=False
         self.m_popupMoveToDifferentCon.Enabled=False
         self.m_popupAllowEditCell.Enabled=False
@@ -2380,6 +2383,29 @@ class ConInstanceDialogClass(GenConInstanceFrame):
             if dlg.ShowModal() != wx.ID_OK:
                 return
             url, _=_LinkFromPaste(dlg.GetValue())
+        self._SetRowLink(irow, url)
+
+    # ------------------
+    # Point a row at one page of a PDF on the web, chosen by browsing: the row becomes a Link row to
+    # "<pdf URL>#page=N", keeping its display text, exactly as Replace URL would make it.
+    def OnPopupLinkToPdfPage(self, event):
+        irow=self._grid.clickedRow
+        if irow < 0 or irow >= self.Datasource.NumRows:
+            return
+        row=self.Datasource.Rows[irow]
+        if row.IsTextRow or row.IsSubPageRow:
+            return
+        startURL=Settings().Get("PDF page picker start URL", default="") or DEFAULT_START_URL
+        with PdfPagePickerDialog(self, startURL) as dlg:
+            if dlg.ShowModal() != wx.ID_OK:
+                return
+            url=dlg.Result
+        self._SetRowLink(irow, url)
+
+    # Make row irow a Link row holding url verbatim (keeping its display text). Shared by Replace URL and
+    # Link to PDF Page.
+    def _SetRowLink(self, irow: int, url: str) -> None:
+        row=self.Datasource.Rows[irow]
         if url == "" or url == row.SiteFilename.strip():
             return
 

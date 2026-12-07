@@ -46,10 +46,10 @@ inst=Labels(d.m_GridPopup)
 print("INST  ", inst)
 Check("instance: menu as designed", inst == ["Copy", "Paste", "Add Files", "Delete Selected Row(s)", "Insert Text Line", "Insert Link Line", "Allow Cell Edit", "---",
                                              "+Publications", "+Miscellaneous", "+Newsletter", "+Photos & Video", "+Convention Reports",
-                                             "+WSFS, Hugos, Site Selection", "+Bidding", "---", "Update File", "Replace URL", "Regenerate PDF Header",
+                                             "+WSFS, Hugos, Site Selection", "+Bidding", "---", "Update File", "Replace URL", "Link to PDF Page...", "Regenerate PDF Header",
                                              "Open row target in Browser", "View PDF", "Open Full Page in Browser", "---", "Create Sub-Page", "Move to Sub-Page...",
                                              "Move to different con..."])
-for var, h in [("m_popupReplaceURL", "OnPopupReplaceURL"), ("m_popupViewPDF", "OnPopupViewPDF"), ("m_popupMoveToDifferentCon", "OnPopupMoveToDifferentCon")]:
+for var, h in [("m_popupReplaceURL", "OnPopupReplaceURL"), ("m_popupLinkToPdfPage", "OnPopupLinkToPdfPage"), ("m_popupViewPDF", "OnPopupViewPDF"), ("m_popupMoveToDifferentCon", "OnPopupMoveToDifferentCon")]:
     Check(f"instance: {h} is the frame's own (not the Skip stub)", getattr(CF.ConInstanceDialogClass, h) is not getattr(CF.GenConInstanceFrame, h))
     Check(f"instance: choosing {var} reaches {h}", Fires(d, getattr(d, var), h))
 
