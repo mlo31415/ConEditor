@@ -1336,8 +1336,10 @@ class ConSeriesFrame(GenConSeriesFrame):
 
         # We need the names of the previous and next con instance to edit or create the next and prev buttons.
         conname=self.Datasource[irow].Name if irow < self.Datasource.NumRows else ""   # case 3: a blank line past the data
-        prevconname, nextconname=self.GetPrevNext(conname)
-        with ModalDialogManager(ConInstanceDialogClass, self._basedirectoryFTP+"/"+self.Seriesname, self.Seriesname, conname, prevconname, nextconname, Create=Create) as dlg:
+        # The page is in the folder the row links to, which can differ from its Display Name (see Con.IsLocalPage).
+        folder=self.Datasource[irow].Folder if irow < self.Datasource.NumRows else ""
+        prevconname, nextconname=self.GetPrevNext(irow) if irow < self.Datasource.NumRows else (None, None)
+        with ModalDialogManager(ConInstanceDialogClass, self._basedirectoryFTP+"/"+self.Seriesname, self.Seriesname, folder, prevconname, nextconname, Create=Create) as dlg:
 
             if len(dlg.ReturnMessage) > 0:
                 msg=dlg.ReturnMessage+"\n\nNothing was opened, so the page on the server is untouched. "
@@ -1389,9 +1391,10 @@ class ConSeriesFrame(GenConSeriesFrame):
             # Give the instance dialog the OTHER created cons in this series (name + dates) as the targets for
             # its "Move to different con" item: those with a page (URL set) that aren't cross-links or this con.
             dlg.SiblingCons=[(rr.Name.strip(),
-                              str(rr.Dates) if (rr.Dates is not None and type(rr.Dates) is not str and not rr.Dates.IsEmpty()) else "")
+                              str(rr.Dates) if (rr.Dates is not None and type(rr.Dates) is not str and not rr.Dates.IsEmpty()) else "",
+                              rr.Folder)
                              for rr in self.Datasource.Rows
-                             if rr.Name.strip() and rr.Name.strip() != conname and rr.URL.strip() and not rr.IsCrossLink]
+                             if rr.Name.strip() and rr.Name.strip() != conname and rr.IsLocalPage]
 
             dlg.MarkAsSaved()
             dlg.RefreshWindow()
@@ -1412,7 +1415,8 @@ class ConSeriesFrame(GenConSeriesFrame):
                     for i in range(irow-self.Datasource.NumRows+1):
                         self.Datasource.Rows.append(Con())
                 self.Datasource.Rows[irow].Name=dlg.ConInstanceName.strip()
-                self.Datasource.Rows[irow].URL="index.html"
+                if not self.Datasource.Rows[irow].IsLocalPage:     # keep a link to a folder that differs from the name
+                    self.Datasource.Rows[irow].URL="index.html"
 
         # Log("ModalDialogManager(ConInstanceDialogClass() done")
 
@@ -1524,16 +1528,18 @@ class ConSeriesFrame(GenConSeriesFrame):
         # A neighbour is a con instance that actually lives in THIS series: it must be linked (URL set) and
         # must not be a cross-link (a cross-link's page lives in another series, so a prev/next button built
         # for it here would point at a directory that does not exist).
+        # What is returned is the neighbour's folder -- the button links to it and is labelled with it, as the
+        # neighbour's own page is titled -- which is its Display Name unless its link names a different folder.
         prev=nxt=""
         if irow > 0:
             for i in range(irow-1, -1, -1):
                 if self.Datasource[i].URL != "" and not self.Datasource[i].IsCrossLink:
-                    prev=self.Datasource.Rows[i].Name
+                    prev=self.Datasource.Rows[i].Folder
                     break
         if irow+1 < self.Datasource.NumRows:
             for i in range(irow+1, self.Datasource.NumRows):
                 if self.Datasource[i].URL != "" and not self.Datasource[i].IsCrossLink:
-                    nxt=self.Datasource.Rows[i].Name
+                    nxt=self.Datasource.Rows[i].Folder
                     break
 
         return prev, nxt
@@ -1560,7 +1566,7 @@ class ConSeriesFrame(GenConSeriesFrame):
     def _RegeneratePendingNav(self, pm) -> None:
         failed=set()
         for name in sorted(self._navPending):
-            irow=next((i for i, r in enumerate(self.Datasource.Rows) if r.Name == name and r.URL != "" and not r.IsCrossLink), None)
+            irow=next((i for i, r in enumerate(self.Datasource.Rows) if r.Folder == name and r.URL != "" and not r.IsCrossLink), None)   # queued by folder (GetPrevNext)
             if irow is None:
                 continue
             prev, nxt=self.GetPrevNext(irow)
@@ -1574,7 +1580,7 @@ class ConSeriesFrame(GenConSeriesFrame):
 
     def RenameConInstancePage(self, irow: int, newname: str) -> bool:
 
-        oldname=self.Datasource.Rows[irow].Name
+        oldname=self.Datasource.Rows[irow].Folder      # the folder on the server, which can differ from the Display Name
 
         with ModalDialogManager(ProgressMessage2, f"Renaming Con instance '{oldname}' as '{newname}' on server", parent=self) as pm:
             # Rename is relative to the FTP connection's current directory, so move to the series directory first.
@@ -1586,7 +1592,9 @@ class ConSeriesFrame(GenConSeriesFrame):
                 return False
 
             # The rename succeeded, so update the row name before regenerating pages so they pick up the new name.
+            # The folder now matches the name, so the row gets the standard link.
             self.Datasource.Rows[irow].Name=newname
+            self.Datasource.Rows[irow].URL="index.html"
 
             # Download and then Upload the Con instance page to update its new name.
             pm.Update(f"Refreshing '{newname}'")
@@ -1628,6 +1636,7 @@ class ConSeriesFrame(GenConSeriesFrame):
             return
 
         connameOld=self.Datasource.Rows[irowOld].Name
+        folderOld=self.Datasource.Rows[irowOld].Folder      # its folder on the server, which can differ from the name
         connameNew=connameOld
         connameNewOld=connameOld
         if IsMoveAndLink:
@@ -1663,7 +1672,7 @@ class ConSeriesFrame(GenConSeriesFrame):
         # A convention with sub-pages can't be moved by the simple file-by-file copy below: the copy would
         # fail on the sub-page *directories* and DeleteDir is not recursive, so the move would leave a
         # half-copied mess. Refuse here; such a con must be moved by hand.
-        ciOld=ConInstance(f"{self._basedirectoryFTP}/{conseriesOld}", conseriesOld, connameOld)
+        ciOld=ConInstance(f"{self._basedirectoryFTP}/{conseriesOld}", conseriesOld, folderOld)
         if ciOld.Download() and any(r.IsSubPageRow for r in ciOld.ConInstanceRows):
             wx.MessageBox(f"'{connameOld}' has sub-pages. Moving a convention that has sub-pages to another "
                           f"convention series is not supported here -- please move it by hand.",
@@ -1709,7 +1718,7 @@ class ConSeriesFrame(GenConSeriesFrame):
             dst.URL="index.html"
             dst.Extra=newExtra
 
-            oldDirPath="/"+self.Seriesname+"/"+connameOld
+            oldDirPath="/"+self.Seriesname+"/"+folderOld
             if self._basedirectoryFTP != "":
                 oldDirPath=self._basedirectoryFTP+"/"+oldDirPath
 
@@ -1814,7 +1823,7 @@ class ConSeriesFrame(GenConSeriesFrame):
         ownerFrame=ConSeriesFrame(self._basedirectoryFTP, owner, self._conserieslist, show=False)
         # Only conventions that actually have a page can be cross-link targets: a page-less row (empty URL)
         # or a cross-link would produce a link to a directory that does not exist.
-        cons=[c for c in ownerFrame.Datasource.Rows if c.Name.strip() and c.URL.strip() and not c.IsCrossLink]
+        cons=[c for c in ownerFrame.Datasource.Rows if c.Name.strip() and c.IsLocalPage]
         ownerFrame.Destroy()
         if not cons:
             wxMessageBox(f"No conventions found in '{owner}'.")
@@ -1838,7 +1847,7 @@ class ConSeriesFrame(GenConSeriesFrame):
         #    owning-series name as Special Text -- the "(alternate name)" -- unless that just duplicates the
         #    Display Name. Plus a display-only snapshot of Dates/Locale/GoHs (does not auto-track X).
         row.Name=yyy
-        row.URL=f"../{quote(owner)}/{quote(target.Name)}/index.html"
+        row.URL=f"../{quote(owner)}/{quote(target.Folder)}/index.html"
         row.SpecialText="" if yyy == target.Name else target.Name
         row.Dates=target.Dates
         row.Locale=target.Locale
@@ -1905,7 +1914,7 @@ class ConSeriesFrame(GenConSeriesFrame):
 
         # "Bring con instance up to date" is offered for created con pages of THIS series (not unlinked rows, not cross-links
         # whose files live elsewhere). The whole-series variant is a series-wide action, always available.
-        if irow < self.Datasource.NumRows and self.Datasource.Rows[irow].URL == "index.html":
+        if irow < self.Datasource.NumRows and self.Datasource.Rows[irow].IsLocalPage:
             self.m_popupBringUpToDate.Enabled=True
         self.m_popupBringSeriesUpToDate.Enabled=True
 
@@ -2001,14 +2010,14 @@ class ConSeriesFrame(GenConSeriesFrame):
             for irow in range(self.Datasource.NumRows):
                 if self.Datasource[irow].URL == "":
                     continue    # An unlinked con has no page to regenerate
-                # Do nothing in cases with complex names (e.g., extras or differing links)
-                if self.Datasource[irow].URL != "index.html":
-                    Log(f"OnRegenerateConPages(): Skipping {self.Datasource[irow].Name} because of non-empty extra or URL, Name='{self.Datasource[irow].Name}'   Link='{self.Datasource[irow].URL}'  Extra='{self.Datasource[irow].Extra}'")
+                # Do nothing for a link that is not to a page of this series (a cross-link or any other link)
+                if not self.Datasource[irow].IsLocalPage:
+                    Log(f"OnRegenerateConPages(): Skipping {self.Datasource[irow].Name} because its link is not to a page of this series, Name='{self.Datasource[irow].Name}'   Link='{self.Datasource[irow].URL}'  Extra='{self.Datasource[irow].Extra}'")
                     continue
                 pm.Update(f"Regenerating all con pages in this con series: {self.Datasource[irow].Name}")
-                prevname, nextname=self.GetPrevNext(self.Datasource[irow].Name)
+                prevname, nextname=self.GetPrevNext(irow)
                 # We download the page, but don't actually open the dialog.  Then we upload the page which regenerates it.
-                if not self.DownloadThenUploadConInstancePage(self.Seriesname, self.Datasource[irow].Name, prevcon=prevname, nextcon=nextname, pm=pm):
+                if not self.DownloadThenUploadConInstancePage(self.Seriesname, self.Datasource[irow].Folder, prevcon=prevname, nextcon=nextname, pm=pm):
                     failed.append(self.Datasource[irow].Name)
         return failed
 
@@ -2044,16 +2053,16 @@ class ConSeriesFrame(GenConSeriesFrame):
 
         with ModalDialogManager(ProgressMessage2, f"Checking how much there is in '{self.Seriesname}'", parent=self) as pm:
             for con in self.Datasource.Rows:
-                if con.URL != "index.html":
+                if not con.IsLocalPage:
                     continue    # Unlinked, or a cross-link into another series
                 pm.Update(f"Checking {con.Name}")
                 nread[0]+=1
-                ci=ConInstance(seriesdir, self.Seriesname, con.Name)
+                ci=ConInstance(seriesdir, self.Seriesname, con.Folder)
                 if not ci.Download():
                     survey["unreadable"].append(con.Name)
                     continue
                 survey["cons"]+=1
-                Descend(ci, f"{seriesdir}/{con.Name}")
+                Descend(ci, f"{seriesdir}/{con.Folder}")
         if nread[0] > 0:
             survey["secondsPerPage"]=(time.monotonic()-start)/nread[0]
         return survey
@@ -2095,7 +2104,7 @@ class ConSeriesFrame(GenConSeriesFrame):
             return
         if bottom >= self.Datasource.NumRows:
             bottom=self.Datasource.NumRows-1
-        targets=[i for i in range(top, bottom+1) if self.Datasource.Rows[i].URL == "index.html"]
+        targets=[i for i in range(top, bottom+1) if self.Datasource.Rows[i].IsLocalPage]
         if not targets:
             wx.MessageBox("Select one or more created conventions of this series.\n\nUnlinked rows and cross-links "
                           "into other series cannot be brought up to date here.", "Bring up to date", wx.OK|wx.ICON_WARNING)
@@ -2104,7 +2113,7 @@ class ConSeriesFrame(GenConSeriesFrame):
 
 
     def OnPopupBringSeriesUpToDate(self, event):
-        targets=[i for i, r in enumerate(self.Datasource.Rows) if r.URL == "index.html"]
+        targets=[i for i, r in enumerate(self.Datasource.Rows) if r.IsLocalPage]
         if not targets:
             wx.MessageBox(f"'{self.Seriesname}' has no created conventions to bring up to date.", "Bring up to date", wx.OK|wx.ICON_WARNING)
             return
@@ -2172,7 +2181,7 @@ class ConSeriesFrame(GenConSeriesFrame):
     # (whose files live in another series) don't count. Returns (0, 0, 0) when it can't be certified; the caller
     # uses this only to RAISE a marker, never to lower one.
     def SeriesRollupDoneVersions(self) -> tuple[int, int, int]:
-        linked=[r for r in self.Datasource.Rows if r.URL == "index.html"]   # real con pages, not unlinked, not cross-links
+        linked=[r for r in self.Datasource.Rows if r.IsLocalPage]   # real con pages, not unlinked, not cross-links
         if not all(r.DoneCipVersion >= CIP_FORMAT_VERSION and r.DonePdfVersion >= PDF_HEADER_VERSION for r in linked):
             return (0, 0, 0)
         return (CSP_FORMAT_VERSION, CIP_FORMAT_VERSION, PDF_HEADER_VERSION)
@@ -2194,7 +2203,7 @@ class ConSeriesFrame(GenConSeriesFrame):
 
         # The created con pages of this series we will walk, in order (optionally restricted to a chosen subset).
         targetCons=[i for i, con in enumerate(self.Datasource.Rows)
-                    if con.URL == "index.html" and (rowIndices is None or i in rowIndices)]
+                    if con.IsLocalPage and (rowIndices is None or i in rowIndices)]
 
         # The body of the loop, run either into a bring-up-to-date progress dialog (ctl) or a plain ProgressMessage2.
         def run(pm) -> list[str]:
@@ -2213,7 +2222,7 @@ class ConSeriesFrame(GenConSeriesFrame):
                     pm.Update(f"Updating {con.Name}")
                     prevname, nextname=self.GetPrevNext(irow)
                     # The con instance window (never shown) does the work: it knows how to build a PDF's header.
-                    dlg=ConInstanceDialogClass(f"{self._basedirectoryFTP}/{self.Seriesname}", self.Seriesname, con.Name, prevname, nextname, Create=False, pm=pm)
+                    dlg=ConInstanceDialogClass(f"{self._basedirectoryFTP}/{self.Seriesname}", self.Seriesname, con.Folder, prevname, nextname, Create=False, pm=pm)
                     dlg._bringCtl=ctl           # let the con dialog log PDFs, update counts, and honor Pause/Quit
                     try:
                         if len(dlg.ReturnMessage) > 0:
@@ -2258,7 +2267,7 @@ class ConSeriesFrame(GenConSeriesFrame):
     def RegenerateAdjacentConInstancePages(self, irow: int, pm=None):
 
         prev, nxt=self.GetPrevNext(irow)
-        irow_name=self.Datasource[irow].Name
+        irow_name=self.Datasource[irow].Folder     # neighbours link to its folder (as GetPrevNext returns)
 
         Log(f"RegenerateAdjacentConInstancePages '{prev}' and '{nxt}'")
 
@@ -2280,7 +2289,7 @@ class ConSeriesFrame(GenConSeriesFrame):
 
     # ------------------
     # Download a con instance and then immediately re-upload it.  This will regenerate the page using the latest template and processing.
-    # It will also update the next/prev buttons at the bottom.
+    # It will also update the next/prev buttons at the bottom. conname, prevcon and nextcon are con folders.
     def DownloadThenUploadConInstancePage(self, seriesname: str, conname: str, prevcon: str|None=None, nextcon: str|None=None, pm=None) -> bool:
 
         # Download a con instance page

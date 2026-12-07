@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import html
 import re
 from urllib.parse import unquote
 
@@ -142,6 +143,38 @@ class Con(GridDataRowClass):
         if len(parts) >= 2:
             return parts[0], parts[1]
         return None
+
+    # The folder named by a same-series "<folder>/index.html" link (the usual "index.html" link names the Display
+    # Name's folder), or "" for an unlinked row, a cross-link or any other kind of link.
+    def _LinkedFolder(self) -> str:
+        u=self._URL.strip()
+        if u == "index.html":
+            return self.Name
+        while True:         # the href may have been html-escaped more than once
+            v=html.unescape(u)
+            if v == u:
+                break
+            u=v
+        u=unquote(u)
+        if not u.endswith("/index.html"):
+            return ""
+        folder=u[:-len("/index.html")]
+        if folder == "" or "/" in folder or ":/" in u or folder in (".", ".."):
+            return ""
+        return folder
+
+    # Does this row link to a con page of its own in THIS series? True for the usual "index.html" link and also
+    # for a "<folder>/index.html" link whose folder differs from the Display Name (e.g. the Display Name
+    # "Swancon 2002: Dragons of the World" with the folder "Swancon 2002").
+    @property
+    def IsLocalPage(self) -> bool:
+        return self._LinkedFolder() != ""
+
+    # The con's folder in its series: the folder its link points at for a local page (normally the Display
+    # Name, but it can differ -- see IsLocalPage); otherwise the Display Name, where its folder would go.
+    @property
+    def Folder(self) -> str:
+        return self._LinkedFolder() or self.Name
 
     # What the read-only "Extras" grid cell shows: bare "SpecialText Notes", capped at 20 characters.
     @property

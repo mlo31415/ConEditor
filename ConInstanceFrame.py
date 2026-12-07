@@ -245,7 +245,7 @@ class ConInstanceDialogClass(GenConInstanceFrame):
         self._dragScrollTimer=wx.Timer(self)
         self.Bind(wx.EVT_TIMER, self._OnDragScrollTick, self._dragScrollTimer)
 
-        # The created sibling con instances in this series, as (name, datesStr), set by the con-series window
+        # The created sibling con instances in this series, as (name, datesStr, folder), set by the con-series window
         # before ShowModal; the target list for "Move to different con". Empty for sub-page dialogs.
         self.SiblingCons: list=[]
         # When a move finishes, the name of the con to open for editing next (read by the con-series window).
@@ -1838,13 +1838,13 @@ class ConInstanceDialogClass(GenConInstanceFrame):
                                          "convention and its files re-stamped for it.\n\nProceed?", style=wx.YES_NO|wx.NO_DEFAULT):
                 return
 
-        names=[n for (n, _) in self.SiblingCons]
+        names=[n for (n, _, _) in self.SiblingCons]
         movedList="\n".join("    "+(r.DisplayTitle.strip() or r.SiteFilename.strip() or "(text line)") for r in movers)
         with wx.SingleChoiceDialog(self, f"Move these {len(movers)} row(s):\n\n{movedList}\n\nto which convention?",
                                    f"Move {len(movers)} rows", names) as dlg:
             if dlg.ShowModal() != wx.ID_OK:
                 return
-            tgt_name, tgt_dates=self.SiblingCons[dlg.GetSelection()]
+            tgt_name, tgt_dates, tgt_folder=self.SiblingCons[dlg.GetSelection()]
 
         # Final confirmation: spell out exactly what is about to happen before anything touches the server.
         if wx.ID_OK != wxMessageBox(f"Move these {len(movers)} row(s) from '{self.Conname}' to '{tgt_name}':\n\n{movedList}\n\n"
@@ -1854,7 +1854,7 @@ class ConInstanceDialogClass(GenConInstanceFrame):
             return
 
         src_dir=f"{self._FTPbasedir}/{self.Conname}"
-        tgt_dir=f"{self._FTPbasedir}/{tgt_name}"
+        tgt_dir=f"{self._FTPbasedir}/{tgt_folder}"
 
         moved=[]            # (originalRow, newTargetRow) pairs successfully copied to the target
         failures=[]
@@ -1869,11 +1869,11 @@ class ConInstanceDialogClass(GenConInstanceFrame):
                     if r.IsTextRow or r.IsLinkRow:
                         moved.append((r, r.Copy()))                 # a row with no file of ours -- just carry it over
                     elif r.IsSubPageRow:
-                        nr=self._CopySubPageToCon(r, src_dir, tgt_dir, tgt_name, existing)
+                        nr=self._CopySubPageToCon(r, src_dir, tgt_dir, tgt_folder, existing)
                         if nr is None: failures.append(r.DisplayTitle.strip() or r.SiteFilename.strip())
                         else: moved.append((r, nr))
                     else:
-                        nr=self._CopyFileRowToCon(r, src_dir, tgt_dir, tgt_name, tgt_dates, existing)
+                        nr=self._CopyFileRowToCon(r, src_dir, tgt_dir, tgt_name, tgt_folder, tgt_dates, existing)
                         if nr is None: failures.append(r.DisplayTitle.strip() or r.SiteFilename.strip())
                         else: moved.append((r, nr))
                 except Exception as e:
@@ -1883,7 +1883,7 @@ class ConInstanceDialogClass(GenConInstanceFrame):
             # 2) Append the copied rows to the target's index.html, in order (only if every copy succeeded).
             if moved and not failures:
                 pm.Update(f"Updating '{tgt_name}'")
-                if self._AppendRowsToCon(tgt_name, [nr for _, nr in moved]):
+                if self._AppendRowsToCon(tgt_folder, [nr for _, nr in moved]):
                     targetUpdated=True
                 else:
                     failures.append(f"(could not update the '{tgt_name}' page)")
@@ -1941,10 +1941,10 @@ class ConInstanceDialogClass(GenConInstanceFrame):
         return newname
 
     # ------------------
-    # PDF page-header format/items for a file that now lives on con instance `conname` (dates `conDates`).
-    # Mirrors _BuildPageHeader but for an arbitrary target con rather than this dialog's own.
-    def _BuildPageHeaderFor(self, conname: str, conDates: str, item_title: str) -> tuple[str, list]:
-        segs=[s for s in self._FTPbasedir.split("/") if s]+[conname]
+    # PDF page-header format/items for a file that now lives on con instance `conname` (in folder `confolder`,
+    # dates `conDates`). Mirrors _BuildPageHeader but for an arbitrary target con rather than this dialog's own.
+    def _BuildPageHeaderFor(self, conname: str, confolder: str, conDates: str, item_title: str) -> tuple[str, list]:
+        segs=[s for s in self._FTPbasedir.split("/") if s]+[confolder]
         instance_url="https://www.fanac.org/conpubs/"+"/".join(quote(s, safe='') for s in segs)+"/"
         items=[instance_url, conname, item_title]
         if conDates.strip():
@@ -1967,7 +1967,7 @@ class ConInstanceDialogClass(GenConInstanceFrame):
     # Copy one file row's file into the target con's directory (re-stamping a PDF's header/metadata for the
     # target con, and auto-renaming on a name collision). Does NOT delete the source. Returns the row to add to
     # the target page, or None on failure.
-    def _CopyFileRowToCon(self, r, src_dir: str, tgt_dir: str, tgt_name: str, tgt_dates: str, existing: set):
+    def _CopyFileRowToCon(self, r, src_dir: str, tgt_dir: str, tgt_name: str, tgt_folder: str, tgt_dates: str, existing: set):
         fname=r.SiteFilename.strip()
         if not fname:
             return None
@@ -1989,7 +1989,7 @@ class ConInstanceDialogClass(GenConInstanceFrame):
             if ExtensionMatches(fname, ".pdf"):
                 CleanTitle=_CleanTitle(r.DisplayTitle)
                 AddStdMetadata(tmp_path, **self._BuildMetadataFor(tgt_name, CleanTitle))
-                fmt, items=self._BuildPageHeaderFor(tgt_name, tgt_dates, CleanTitle)
+                fmt, items=self._BuildPageHeaderFor(tgt_name, tgt_folder, tgt_dates, CleanTitle)
                 try:
                     AddPdfPageHeader(tmp_path, fmt, items, logo=_g_headerLogo)
                 except Exception as e:
@@ -2200,7 +2200,7 @@ class ConInstanceDialogClass(GenConInstanceFrame):
     # folder on a collision), then re-point the copied sub-page's index.html at its new parent con AND re-stamp
     # each of its PDFs' headers/metadata for that new parent. Does NOT delete the source folder. Returns the
     # sub-page row to add to the target page, or None on failure.
-    def _CopySubPageToCon(self, r, src_dir: str, tgt_dir: str, tgt_name: str, existing: set):
+    def _CopySubPageToCon(self, r, src_dir: str, tgt_dir: str, tgt_folder: str, existing: set):
         spfolder=r.SiteFilename.strip()
         if not spfolder:
             return None
@@ -2218,7 +2218,7 @@ class ConInstanceDialogClass(GenConInstanceFrame):
                 return None
         # Re-stamp the copied sub-page's PDFs for the new parent, and re-point its index.html (breadcrumb/title/
         # the button back to the con) at the new parent.
-        for problem in self._RegenerateSubPage(tgt_dir, tgt_name, newfolder, sp_display):
+        for problem in self._RegenerateSubPage(tgt_dir, tgt_folder, newfolder, sp_display):    # owning con = its folder, as for a con's own sub-pages
             LogError(f"Move to con: {problem}")
         nr=r.Copy()
         nr.SiteFilename=newfolder
@@ -2227,10 +2227,10 @@ class ConInstanceDialogClass(GenConInstanceFrame):
     # ------------------
     # Append the moved rows (files, text headings, external links, sub-pages -- each keeping its type) to the
     # target con's index.html: download it, append, re-upload.
-    def _AppendRowsToCon(self, tgt_name: str, movedRows: list) -> bool:
-        ci=ConInstance(self._FTPbasedir, self._seriesname, tgt_name)
+    def _AppendRowsToCon(self, tgt_folder: str, movedRows: list) -> bool:
+        ci=ConInstance(self._FTPbasedir, self._seriesname, tgt_folder)
         if not ci.Download():
-            LogError(f"Move to con: could not download '{tgt_name}' to update it")
+            LogError(f"Move to con: could not download '{tgt_folder}' to update it")
             return False
         for r in movedRows:
             nr=ConInstanceRow()
@@ -2243,7 +2243,7 @@ class ConInstanceDialogClass(GenConInstanceFrame):
             nr.IsLinkRow=r.IsLinkRow
             nr.IsSubPageRow=r.IsSubPageRow
             ci.ConInstanceRows.append(nr)
-        return ci.Upload(tgt_name)
+        return ci.Upload(tgt_folder)
 
     def OnPopupPublications(self, event):
         self.InsertTextRow()

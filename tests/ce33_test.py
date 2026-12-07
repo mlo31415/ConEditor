@@ -18,15 +18,15 @@ class FakeChoice:
 CF.wx.SingleChoiceDialog=FakeChoice
 CF.wxMessageBox=lambda *a, **k: wx.ID_OK
 
-def Setup(server: dict, sitename: str, local: str|None):
+def Setup(server: dict, sitename: str, local: str|None, tgtName: str="Tgt", tgtFolder: str="Tgt"):
     Reset()
     FakeFTP.files.update(server)
-    tgt=CI.ConInstance("/S", "S", "Tgt"); tgt.ConInstanceRows=[]
-    assert tgt.Upload("Tgt")
+    tgt=CI.ConInstance("/S", "S", tgtFolder); tgt.ConInstanceRows=[]
+    assert tgt.Upload(tgtFolder)
     src=CI.ConInstance("/S", "S", "Con"); src.ConInstanceRows=[]
     assert src.Upload("Con")
     d=CF.ConInstanceDialogClass("/S", "S", "Con", "", "", Create=True)
-    d.SiblingCons=[("Tgt", "")]
+    d.SiblingCons=[(tgtName, "", tgtFolder)]
     d.EndModal=lambda *a: None
     r=ConInstanceRow()
     r.SiteFilename=sitename; r.DisplayTitle=sitename
@@ -73,5 +73,13 @@ d, r=Setup({"/S/Con/s.txt": "SRV"}, "s.txt", None)
 ok=Move(d)
 Check("plain: server file moved, source dir empty", ok and FakeFTP.files.get("/S/Tgt/s.txt") == "SRV" and SrcFiles() == [])
 Check("plain: target page lists the moved row", "s.txt" in FakeFTP.files.get("/S/Tgt/index.html", ""))
+
+# A target whose folder differs from its Display Name: the files and the row go to its folder.
+d, r=Setup({"/S/Con/s.txt": "SRV"}, "s.txt", None, tgtName="Tgt: Long", tgtFolder="TgtDir")
+d.OnPopupMoveToDifferentCon(None)
+Check("differing folder: file moved into the target's folder", FakeFTP.files.get("/S/TgtDir/s.txt") == "SRV" and SrcFiles() == [])
+Check("differing folder: target page lists the moved row", "s.txt" in FakeFTP.files.get("/S/TgtDir/index.html", ""))
+Check("differing folder: nothing written to a folder named after the Display Name", not any(k.startswith("/S/Tgt: Long/") for k in FakeFTP.files))
+Check("differing folder: the target is opened next by its Display Name", d._moveToConNext == "Tgt: Long")
 
 Done()
